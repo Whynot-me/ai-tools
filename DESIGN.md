@@ -40,7 +40,7 @@ AI 行业发展迅速，每天有大量 AI 相关新闻和开源项目涌现。�
 2. **GitHub AI 项目**
    - 从 GitHub Trending 抓取 AI 相关项目
    - 卡片展示：名称、描述、Star 数、语言、今日 Star 增长
-   - 支持按语言/分类筛选
+   - 支持按语言筛选（v1 版本暂不支持分类筛选，仅支持 language 参数过滤）
 
 3. **前端页面**
    - 首页：AI 新闻列表
@@ -149,8 +149,9 @@ AI 行业发展迅速，每天有大量 AI 相关新闻和开源项目涌现。�
 func main() {
     cfg := config.Load()                // 加载配置
     db := model.InitDB(cfg.DSN)         // 初始化 DB
-    collectors := collector.NewAll(cfg)  // 初始化采集器
-    scheduler := scheduler.New(collectors, db)
+    articleCollectors := collector.NewArticleCollectors(cfg)  // 初始化新闻采集器
+    projectCollectors := collector.NewProjectCollectors(cfg)  // 初始化项目采集器
+    scheduler := scheduler.New(articleCollectors, projectCollectors, db)
     router := api.SetupRouter(db, scheduler)
 
     // 空数据检查：检测到空库则触发首次采集
@@ -165,17 +166,23 @@ func main() {
 
 ### 4.2 `backend/internal/collector` — 数据采集器
 
-按接口 `Collector` 实现多个采集源，便于扩展：
+按接口 `ArticleCollector` / `ProjectCollector` 实现多个采集源，便于扩展：
 
 ```go
-type Collector interface {
-    Fetch(ctx context.Context) ([]*Article, error)
+// ArticleCollector 采集新闻类数据（NewsAPI / HN / ArXiv）
+type ArticleCollector interface {
+    FetchArticles(ctx context.Context) ([]*Article, error)
     Name() string
 }
 
-// CollectorResult 携带采集元数据，供调用方判断健康度
-type CollectorResult struct {
-    Items      []*Article
+// ProjectCollector 采集项目类数据（GitHub Trending）
+type ProjectCollector interface {
+    FetchProjects(ctx context.Context) ([]*Project, error)
+    Name() string
+}
+
+// CollectionResult 携带采集元数据，供调用方判断健康度
+type CollectionResult struct {
     Source     string
     RawBytes   int       // 原始响应字节数
     ItemCount  int       // 解析后条目数
@@ -184,12 +191,12 @@ type CollectorResult struct {
 }
 ```
 
-| 采集器 | 目标源 | 说明 |
-|--------|--------|------|
-| `newsapi` | newsapi.org | 使用 API Key，查询 "AI" 关键词 |
-| `hackernews` | Hacker News API | 获取热门帖子，筛选 AI 相关（关键词匹配标题） |
-| `arxiv` | ArXiv API | 查询 AI (cs.AI, cs.LG, cs.CL) 分类新论文 |
-| `github` | GitHub Trending | 爬取 Trending 页面 AI 相关项目 |
+| 采集器 | 目标源 | 接口 | 说明 |
+|--------|--------|------|------|
+| `newsapi` | newsapi.org | ArticleCollector | 使用 API Key，查询 "AI" 关键词 |
+| `hackernews` | Hacker News API | ArticleCollector | 获取热门帖子，筛选 AI 相关（关键词匹配标题） |
+| `arxiv` | ArXiv API | ArticleCollector | 查询 AI (cs.AI, cs.LG, cs.CL) 分类新论文 |
+| `github` | GitHub Trending | ProjectCollector | 爬取 Trending 页面 AI 相关项目 |
 
 **配置管理**（统一通过配置结构体管理）:
 
@@ -197,7 +204,7 @@ type CollectorResult struct {
 type Config struct {
     NewsAPIKey     string        `mapstructure:"NEWSAPI_KEY"`
     NewsAPITimeout time.Duration `mapstructure:"NEWSAPI_TIMEOUT"`
-    HNTimout       time.Duration `mapstructure:"HN_TIMEOUT"`
+    HNTimeout       time.Duration `mapstructure:"HN_TIMEOUT"`
     ArXivTimeout   time.Duration `mapstructure:"ARXIV_TIMEOUT"`
     // GitHub 采集器配置
     GitHubTimeout    time.Duration `mapstructure:"GITHUB_TIMEOUT"`
@@ -242,7 +249,8 @@ type Config struct {
 | GET | /api/v1/projects/:id | 获取项目详情 |
 | GET | /api/v1/languages | 获取项目语言列表（筛选用） |
 | GET | /api/v1/stats | 获取概览统计数据 |
-| POST | /api/v1/collect | 手动触发采集（Token 鉴权） |
+| POST | /api/v1/collect | 手动触发采集（Token 鉴权，异步返回 run_id） |
+| GET | /api/v1/collect/status | 查询采集状态（?run_id=123） |
 | GET | /healthz | 存活检查 |
 | GET | /ready | 就绪检查（含 DB 连接检查） |
 
@@ -268,27 +276,34 @@ func (s *Scheduler) Collect(ctx context.Context) error {
     if !atomic.CompareAndSwapInt32(&s.collecting, 0, 1) {
         return ErrCollectionInProgress  // 调用方返回 409
     }
-    defer atomic.StoreInt32(&s.collecting, 0)
 
-    // 超时保护：15 分钟强制重置
-    done := make(chan struct{})
-    go func() {
-        // 执行采集逻辑...
-        close(done)
-    }()
+    // 使用 context.WithTimeout 保证超时取消
+    // goroutine 与锁生命周期严格绑定，不存在锁释放后后台仍在运行的窗口
+    ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+    defer cancel()
+
+    err := s.runCollection(ctx)
+    atomic.StoreInt32(&s.collecting, 0)
+    return err
+}
+
+func (s *Scheduler) runCollection(ctx context.Context) error {
+    // 所有采集器和 DB 写入都接收 ctx
+    // 超时/取消时通过 ctx.Done() 传递取消信号
+    // 采集器实现应监听 ctx.Done() 及时返回
     select {
-    case <-done:
-        return nil
-    case <-time.After(15 * time.Minute):
-        atomic.StoreInt32(&s.collecting, 0)
-        return ErrCollectionTimeout
+    case <-ctx.Done():
+        return ctx.Err()
+    default:
     }
+    // 执行采集逻辑...
+    return nil
 }
 ```
 
 - 使用 `sync.Mutex` + `sync/atomic` 状态标记（单进程场景，无需分布式锁）
 - 正在采集时调用方收到 `409 Conflict`
-- 锁超时保护：15 分钟后自动重置
+- 锁超时保护：15 分钟超时通过 context.WithTimeout 传递取消信号，不再依赖 goroutine + time.After 模式，消除锁释放后残留 goroutine 继续执行的风险
 
 ### 4.6 `frontend/` — Nuxt 3 前端
 
@@ -354,6 +369,37 @@ func (s *Scheduler) Collect(ctx context.Context) error {
 | created_at | TIMESTAMPTZ | 创建时间 |
 | updated_at | TIMESTAMPTZ | 更新时间 |
 
+#### `collection_runs` — 采集运行记录
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | BIGSERIAL PK | 自增主键 |
+| trigger_type | VARCHAR(20) NOT NULL | 触发方式: `scheduled` / `manual` |
+| status | VARCHAR(20) NOT NULL | 状态: `running` / `completed` / `failed` / `partial` |
+| started_at | TIMESTAMPTZ NOT NULL | 采集开始时间 |
+| finished_at | TIMESTAMPTZ | 采集结束时间 |
+| duration_ms | INTEGER | 总耗时（毫秒） |
+| created_at | TIMESTAMPTZ | 创建时间 |
+
+#### `collection_source_results` — 各源采集结果明细
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | BIGSERIAL PK | 自增主键 |
+| run_id | BIGINT NOT NULL | 关联 `collection_runs.id` |
+| source | VARCHAR(100) NOT NULL | 采集器名称（如 `newsapi` / `hackernews` / `arxiv` / `github`） |
+| status | VARCHAR(20) NOT NULL | 状态: `ok` / `failed` / `skipped` |
+| item_count | INTEGER DEFAULT 0 | 采集条目数 |
+| raw_bytes | INTEGER DEFAULT 0 | 原始响应字节数 |
+| error_message | TEXT | 错误信息（仅 failed 时填写） |
+| created_at | TIMESTAMPTZ | 创建时间 |
+
+**说明**:
+- 每次采集（定时或手动）先创建一条 `collection_runs` 记录（status = running），所有源采集完成后更新 status 和 duration
+- 每个源采集完成后写入一条 `collection_source_results` 记录
+- 通过 `collection_runs` 表可以查询最近 N 次采集的历史状态，包括"部分失败"和"连续失败"的检测
+- 即使进程重启，采集历史不丢失
+
 ### 5.2 索引建议
 
 ```sql
@@ -361,17 +407,19 @@ func (s *Scheduler) Collect(ctx context.Context) error {
 CREATE INDEX idx_articles_published_at ON articles(published_at DESC);
 CREATE INDEX idx_articles_source ON articles(source);
 CREATE UNIQUE INDEX idx_articles_url ON articles(url);
+CREATE UNIQUE INDEX uniq_articles_source_external_id ON articles(source, external_id);
 
 -- projects
 CREATE INDEX idx_projects_collected_at ON projects(collected_at DESC);
 CREATE INDEX idx_projects_language ON projects(language);
 CREATE INDEX idx_projects_stars ON projects(stars DESC);
 CREATE INDEX idx_projects_topics ON projects USING GIN(topics);  -- 支持 topics 数组查询
+CREATE UNIQUE INDEX uniq_projects_name_collected_at ON projects(name, collected_at);
 ```
 
 ### 5.3 数据一致性
 
-- **去重**: articles 表通过 `url` 唯一约束 + `INSERT ... ON CONFLICT DO NOTHING` 幂等写入；projects 通过 `(name, collected_at)` 组合去重
+- **去重**: articles 表通过 `(source, external_id)` 唯一约束 + `url` 唯一约束 + `INSERT ... ON CONFLICT DO NOTHING` 幂等写入；projects 通过 `(name, collected_at)` 唯一约束 + `INSERT ... ON CONFLICT DO NOTHING` 幂等写入
 - **事务保证**: 每个采集源（source）的写入操作包裹在独立数据库事务中，一个源内部的写入要么全部成功，要么全部回滚
 - **增量采集**: 每天采集的数据追加到当天分区，不覆盖历史
 - **数据冗余**: 保留最近 30 天数据，更早数据由 owner 自行决定是否清理
@@ -502,23 +550,40 @@ GET /api/v1/stats
     "today_news_count": 42,
     "today_projects_count": 15,
     "total_news_count": 500,
-    "last_collect_time": "2026-07-12T09:00:00Z"
+    "last_collect_time": "2026-07-12T09:00:00Z",
+    "last_collect_status": "completed",
+    "last_collect_run_id": 123,
+    "failed_sources": [],
+    "disabled_sources": ["newsapi"]
   }
 }
 ```
 
-### 6.6 手动触发采集
+**字段说明**:
+| 字段 | 说明 |
+|------|------|
+| last_collect_status | 最近一次采集的总体状态: `completed` / `failed` / `partial` / `running` / `null`（从未采集） |
+| last_collect_run_id | 最近一次采集的 `collection_runs.id` |
+| failed_sources | 最近一次采集中失败的数据源列表 |
+| disabled_sources | 因配置缺失（如 API Key 未设置）而跳过的数据源列表 |
+
+### 6.6 手动触发采集（异步）
+
+**设计说明**: 采集任务可能耗时数十秒到数分钟，采用异步模式——请求立即返回 `202 Accepted`，调用方通过返回的 `run_id` 轮询采集状态。
 
 ```
 POST /api/v1/collect
 Authorization: Bearer <admin-token>
 ```
 
-**成功响应**（采集已启动）:
+**成功响应**（202 Accepted）:
 ```json
 {
   "code": 0,
-  "message": "collection started"
+  "message": "collection started",
+  "data": {
+    "run_id": 123
+  }
 }
 ```
 
@@ -530,7 +595,36 @@ Authorization: Bearer <admin-token>
 }
 ```
 
-### 6.7 健康检查端点
+### 6.7 查询采集状态
+
+```
+GET /api/v1/collect/status?run_id=123
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "run_id": 123,
+    "status": "running",
+    "trigger_type": "manual",
+    "started_at": "2026-07-12T09:00:00Z",
+    "duration_ms": null,
+    "sources": [
+      {"source": "newsapi", "status": "ok", "item_count": 20},
+      {"source": "hackernews", "status": "ok", "item_count": 15},
+      {"source": "arxiv", "status": "failed", "error_message": "timeout"},
+      {"source": "github", "status": "ok", "item_count": 10}
+    ]
+  }
+}
+```
+
+**status 枚举**: `running` / `completed` / `failed` / `partial`
+
+### 6.8 健康检查端点
 
 #### 存活检查
 
@@ -566,7 +660,7 @@ GET /ready
 }
 ```
 
-### 6.8 统一错误格式
+### 6.9 统一错误格式
 
 ```json
 {
@@ -584,11 +678,12 @@ GET /ready
 | 1002 | 资源不存在 |
 | 2001 | 采集正在执行中 |
 | 2002 | 采集器 Key 未配置 |
+| 2003 | 采集记录不存在 |
 | 5001 | 数据库错误 |
 | 5002 | 外部 API 调用错误 |
 | 5000 | 通用服务器内部错误 |
 
-### 6.9 跨域配置
+### 6.10 跨域配置
 
 后端启用 CORS，允许前端 `http://localhost:3000` 访问。
 
@@ -603,13 +698,16 @@ GET /ready
 09:00 定时触发
   → 检查 atomic 状态（是否已在采集中）
   → 设置采集中状态
-  → 并行调用所有采集器（每个采集器独立超时控制）
+  → 创建 collection_runs 记录（status=running）
+  → 并行调用所有采集器（每个采集器独立超时控制，通过 ctx 传递取消信号）
     → newsapi: GET https://newsapi.org/v2/everything?q=AI
     → hackernews: GET https://hacker-news.firebaseio.com/v0/topstories.json
     → arxiv: GET http://export.arxiv.org/api/query?search_query=cat:cs.AI
     → github: GET https://github.com/trending（含完整 HTTP Headers）
   → 各采集器解析响应，转换为统一结构
   → 每个采集源独立事务写入 DB（INSERT ... ON CONFLICT DO NOTHING）
+  → 每个源完成后写入 collection_source_results（记录状态、条目数、耗时、错误信息）
+  → 更新 collection_runs 状态（completed/partial/failed）、duration、finished_at
   → 日志记录采集结果（格式: collection_result source=xxx status=ok/fail count=N raw_bytes=N duration=N）
   → 清除采集中状态
 ```
@@ -642,7 +740,7 @@ GET /ready
 - 每个采集器最多重试 2 次（指数退避：5s, 15s）
 - 定时任务失败后等待下一次触发，不自动补跑
 - 支持 API 手动触发补偿采集
-- 锁超时保护：采集卡死超过 15 分钟自动释放
+- 锁超时保护：采集卡死超过 15 分钟通过 context.WithTimeout 取消，锁与 goroutine 生命周期严格绑定
 
 ---
 
@@ -766,7 +864,7 @@ GET /ready
 | ArXiv API 响应慢 | 采集耗时增加 | 中 | 设置 60s 超时（较其他源更宽松），不影响其他源 |
 | PostgreSQL 未安装 | 无法启动 | 中 | README 中提供安装指引，/ready 快速反馈 DB 状态 |
 | 前端开发时后端未就绪 | 前端阻塞 | 低 | 前端先用 Mock 数据开发，等后端接口就绪后切换 |
-| 采集进程卡死 | 锁无法释放 | 低 | 15 分钟超时自动重置 atomic 状态 |
+| 采集进程卡死 | 锁无法释放 | 低 | 15 分钟超时通过 context.WithTimeout 取消，不存在残留 goroutine 风险 |
 
 ---
 
