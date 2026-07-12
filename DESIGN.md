@@ -868,7 +868,95 @@ GET /ready
 
 ---
 
-## 十三、待确认问题
+## 十三、未来扩展预留
+
+> 本章节记录已明确不进入 v1、但架构上需预先留出扩展方向的内容，避免后续大规模重构。
+
+### 13.1 本期范围声明
+
+v1 聚焦于"AI 新闻 + GitHub 项目日报"的采集、存储和展示，**不实现**以下能力：
+
+- Chat / 对话式交互
+- RAG（检索增强生成）
+- 知识库索引和向量检索
+- 多用户 / 权限体系
+- 模型 API 管理
+
+### 13.2 架构扩展方向
+
+如果后续需要增加 Chat / RAG，建议的架构演进路径如下：
+
+#### 13.2.1 增加 Service 层
+
+当前分层为 `api → model/collector/scheduler`，建议演进为：
+
+```
+internal/
+├── api/          # HTTP handler（只处理参数解析、鉴权、响应格式化）
+├── service/      # 业务逻辑层（NewsService, ProjectService, CollectService, ChatService, RAGService）
+├── repository/   # 数据访问层（替代 model 中直接调用 GORM）
+├── collector/    # 采集器（保持不变）
+├── scheduler/    # 调度器（保持不变）
+├── llm/          # LLM provider 抽象（OpenAI / 本地模型 / 其他供应商）
+├── rag/          # 文档切片、embedding、向量检索、引用组装
+└── model/        # 数据模型定义
+```
+
+**v1 推荐做法**：本期不强制重构为 service 层，但新增 handler 时应避免直接在 handler 中写入复杂业务逻辑，保持 handler 薄、为后续抽取 service 层留出空间。
+
+#### 13.2.2 内容模型与知识模型分离
+
+当前 `articles` / `projects` 是展示模型，不等于 RAG 知识模型。后续建议补充：
+
+| 表名 | 用途 | 说明 |
+|------|------|------|
+| `documents` | 统一承载可检索内容 | 文章、项目 README、论文摘要等的统一视图 |
+| `document_chunks` | 切片后的文本块 | 按段落或固定窗口切片，每块关联 source document |
+| `embeddings` | 向量数据 | 使用 PostgreSQL + pgvector 扩展，避免引入独立向量库 |
+| `conversations` | 会话 | chat 会话元数据 |
+| `messages` | 消息记录 | 用户消息、助手回复、引用来源、token 用量、错误状态 |
+
+数据流：`collector → articles/projects → index_jobs → document_chunks → embeddings → retrieval → chat`
+
+**关键约束**：采集结果写入 `articles`/`projects` 后，由异步索引任务写入 `documents`/`chunks`/`embeddings`，**不在采集事务中同步做 embedding**，避免 embedding 调用的慢、失败、限流影响日报核心采集稳定性。
+
+#### 13.2.3 Chat API 的流式响应预留
+
+如果后续做聊天，API 设计建议：
+
+- `POST /api/v1/chat/conversations` — 创建会话
+- `GET /api/v1/chat/conversations` — 会话列表
+- `POST /api/v1/chat/conversations/:id/messages` — 发送消息（流式返回使用 SSE）
+- 响应中支持 `citations` 字段，用于 RAG 引用新闻、项目、论文来源
+
+本地项目使用 SSE 比 WebSocket 实现成本更低，且与 Nuxt 3 的 `useFetch` / `EventSource` 集成良好。
+
+#### 13.2.4 权限扩展
+
+当前 `ADMIN_TOKEN` 仅覆盖手动触发采集等管理操作。后续如果增加 chat 功能：
+
+- 管理接口与普通页面接口保持分离
+- 模型 API Key 只走环境变量，不入库、不回传前端
+- chat 请求添加并发限制和超时控制，避免模型调用失控
+
+### 13.3 技术选型建议（未来）
+
+| 能力 | 推荐方案 | 备选 |
+|------|----------|------|
+| 向量存储 | PostgreSQL + pgvector | Redis Stack, Milvus |
+| LLM Provider 抽象 | 自定义 `internal/llm` 接口 | LangChain Go（如成熟度足够） |
+| 流式响应 | SSE (Server-Sent Events) | WebSocket |
+| 文档切片 | 自定义 chunker（按段落/窗口） | — |
+
+### 13.4 对当前实现的约束
+
+- 本期采集、存储、展示的代码应保持独立，不依赖任何 LLM / RAG 组件
+- 不引入 `pgvector` 或任何向量数据库依赖
+- 数据库 schema 中不与未来表名冲突（避免使用 `documents`、`conversations` 等表名）
+
+---
+
+## 十四、待确认问题
 
 1. **NewsAPI Key**: 是否需要配置 NewsAPI Key？如无可用 Key，是否直接跳过该源？
 2. **采集范围**: ArXiv 采集哪些分类为主？cs.AI / cs.LG / cs.CL 全部采集还是默认 cs.AI？
