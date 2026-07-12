@@ -1,0 +1,84 @@
+package main
+
+import (
+	"context"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/Whynot-me/ai-tools/backend/internal/bootstrap"
+	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+)
+
+func main() {
+	log.SetFlags(log.Ldate | log.Ltime | log.Lshortfile)
+	log.Println("[main] AI News + GitHub Projects 后端服务启动中...")
+
+	// 1. 加载配置
+	cfg := loadConfig()
+
+	// 2. 初始化应用
+	app, err := bootstrap.Initialize(cfg)
+	if err != nil {
+		log.Fatalf("[main] 应用初始化失败: %v", err)
+	}
+
+	// 3. 启动 HTTP 服务
+	srv := &http.Server{
+		Addr:    cfg.ListenAddr,
+		Handler: app.Engine,
+	}
+
+	go func() {
+		log.Printf("[main] HTTP 服务已启动, 监听 %s", cfg.ListenAddr)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("[main] HTTP 服务启动失败: %v", err)
+		}
+	}()
+
+	// 4. 优雅关闭
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+
+	log.Println("[main] 正在关闭服务...")
+
+	// 停止定时任务
+	app.Scheduler.Stop()
+
+	// 关闭 HTTP 服务
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Fatalf("[main] HTTP 服务关闭失败: %v", err)
+	}
+
+	log.Println("[main] 服务已安全关闭")
+}
+
+// loadConfig 从环境变量加载配置
+func loadConfig() *shared.Config {
+	cfg := shared.DefaultConfig()
+
+	if v := os.Getenv("DSN"); v != "" {
+		cfg.DSN = v
+	}
+	if v := os.Getenv("LISTEN_ADDR"); v != "" {
+		cfg.ListenAddr = v
+	}
+	if v := os.Getenv("CRON_SPEC"); v != "" {
+		cfg.CronSpec = v
+	}
+	if v := os.Getenv("ADMIN_TOKEN"); v != "" {
+		cfg.AdminToken = v
+	}
+	if v := os.Getenv("NEWSAPI_KEY"); v != "" {
+		cfg.NewsAPIKey = v
+	}
+
+	return cfg
+}

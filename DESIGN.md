@@ -64,68 +64,115 @@ AI 行业发展迅速，每天有大量 AI 相关新闻和开源项目涌现。�
 
 ## 三、总体方案
 
+### 架构原则
+
+本方案采用 **领域驱动设计（DDD）** 分层架构，严格遵循单向依赖规则：
+
+```
+interfaces/http → application → domain ← infrastructure
+                                   ↑
+                              shared (被所有层引用)
+```
+
+- **domain**：零外部依赖。定义实体、值对象、领域服务、repository 接口。不依赖 GORM、Gin、HTTP client、cron、LLM SDK。
+- **application**：依赖 domain。编排用例、管理事务边界，不包含基础设施细节。
+- **interfaces**：依赖 application。只处理 HTTP 参数解析、鉴权、响应格式化。
+- **infrastructure**：依赖 domain 的 repository 接口提供实现。包含 GORM 持久化、外部 API 适配器、cron 调度器、LLM provider。
+- **bootstrap**：在 main 中组装所有依赖（DI / wire）。
+- **shared**：被所有层引用的通用类型（分页、错误码、时间、配置）。
+
+### Bounded Context 划分
+
+| 上下文 | v1 实现 | 说明 |
+|--------|---------|------|
+| **content** | ✅ 完整实现 | 文章和项目的领域模型、展示、查询 |
+| **collection** | ✅ 完整实现 | 采集任务编排、源级结果、重试、幂等 |
+| **knowledge** | ❌ 不实现（预留边界） | 文档、切片、embedding、向量检索 |
+| **chat** | ❌ 不实现（预留边界） | 会话、消息、模型调用 |
+| **admin** | ✅ 部分实现 | 健康检查、手动触发、配置状态暴露 |
+
+v1 只实现 `content` + `collection` + `admin`（部分），但目录结构和依赖方向已按所有上下文建好。`knowledge` / `chat` 在 domain 层定义边界接口，不实现业务逻辑。
+
 ### 系统架构
 
 ```
-┌─────────────────────────────────────────────────┐
-│                  定时触发                         │
-│              (系统 cron / 内建 ticker)             │
-└──────────────┬──────────────────────────────────┘
-               │
-┌──────────────▼──────────────────────────────────┐
-│                 后端 (Go)                         │
-│  ┌──────────┐  ┌──────────┐  ┌───────────────┐  │
-│  │ Collector  │  │ API      │  │ Scheduler     │  │
-│  │ - NewsAPI  │  │ Handler  │  │ (每日 9:00)   │  │
-│  │ - HN       │  │ (Gin)    │  │               │  │
-│  │ - ArXiv    │  │          │  │               │  │
-│  │ - GitHub   │  │          │  │               │  │
-│  └──────┬─────┘  └────┬─────┘  └───────────────┘  │
-│         │             │                            │
-│         └──────┬──────┘                            │
-│                ▼                                   │
-│          ┌──────────┐                              │
-│          │   Model   │                              │
-│          │    (DB)   │                              │
-│          └────┬─────┘                              │
-└───────────────┼────────────────────────────────────┘
-                │
-                ▼
-         ┌──────────┐
-         │PostgreSQL │
-         └──────────┘
-                ▲
-                │ (API 请求)
-         ┌──────┴──────┐
-         │  前端 Nuxt 3 │
-         │  Vue 3 + TS │
-         │ TailwindCSS │
-         │  NaiveUI    │
-         └─────────────┘
+┌─────────────────────────────────────────────────────────┐
+│                    前端 (Nuxt 3)                         │
+│              Vue 3 + TypeScript + TailwindCSS            │
+└──────────────────────┬──────────────────────────────────┘
+                       │ HTTP / JSON
+┌──────────────────────▼──────────────────────────────────┐
+│              interfaces/http (Gin)                       │
+│  Handler / DTO / 鉴权 / 统一响应 / 健康检查                 │
+├─────────────────────────────────────────────────────────┤
+│              application                                 │
+│  UseCase: ListArticles / ListProjects /                  │
+│  TriggerCollection / GetCollectionStatus                 │
+├─────────────────────────────────────────────────────────┤
+│              domain                                      │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
+│  │ content  │  │collection│  │knowledge │  │  chat  │  │
+│  │ Entity   │  │ Entity   │  │ (边界)   │  │ (边界) │  │
+│  │ ValueObj │  │ ValueObj │  │          │  │        │  │
+│  │ Repo Int │  │ Repo Int │  │          │  │        │  │
+│  └──────────┘  └──────────┘  └──────────┘  └────────┘  │
+├─────────────────────────────────────────────────────────┤
+│              infrastructure                              │
+│  ┌──────────────┐  ┌─────────────────┐  ┌───────────┐   │
+│  │ persistence  │  │ collector        │  │   cron    │   │
+│  │ /postgres    │  │ /newsapi         │  │ scheduler │   │
+│  │ GORM 实现    │  │ /hackernews      │  │           │   │
+│  │              │  │ /arxiv           │  │           │   │
+│  │              │  │ /githubtrending  │  │           │   │
+│  └──────────────┘  └─────────────────┘  └───────────┘   │
+└─────────────────────────────────────────────────────────┘
+                       │
+                ┌──────▼──────┐
+                │  PostgreSQL  │
+                └─────────────┘
+```
+
+### 目录结构
+
+```
+backend/
+├── cmd/server/main.go          # 入口：bootstrap 组装 + 启动
+├── internal/
+│   ├── interfaces/
+│   │   └── http/               # Gin handler、DTO、统一响应格式
+│   ├── application/            # 应用服务 / use case
+│   │   ├── content/            # ListArticles, ListProjects, GetArticle, GetProject
+│   │   └── collection/         # TriggerCollection, GetCollectionStatus
+│   ├── domain/
+│   │   ├── content/            # Article, Project, ArticleRepository, ProjectRepository
+│   │   ├── collection/         # CollectionRun, SourceResult, RunRepository
+│   │   ├── knowledge/          # Document, DocumentChunk, Embedding (边界接口，v1 不实现)
+│   │   └── chat/              # Conversation, Message, Citation (边界接口，v1 不实现)
+│   ├── infrastructure/
+│   │   ├── persistence/
+│   │   │   └── postgres/       # GORM 模型 + repository 实现
+│   │   ├── collector/
+│   │   │   ├── newsapi/        # NewsAPI 适配器 (ArticleCollector)
+│   │   │   ├── hackernews/     # Hacker News 适配器 (ArticleCollector)
+│   │   │   ├── arxiv/          # ArXiv 适配器 (ArticleCollector)
+│   │   │   └── githubtrending/ # GitHub Trending 适配器 (ProjectCollector)
+│   │   ├── cron/               # robfig/cron 定时任务适配器
+│   │   └── llm/               # LLM provider 适配器 (v1 占位)
+│   ├── shared/                 # 通用类型：分页、错误码、时间、配置
+│   └── bootstrap/              # 依赖组装 / DI
+├── go.mod / go.sum
 ```
 
 ### 上下游依赖
 
-| 依赖 | 用途 | 数据流向 |
+| 依赖 | 用途 | 适配位置 |
 |------|------|----------|
-| NewsAPI (newsapi.org) | 获取 AI 新闻 | 外部 → Collector |
-| Hacker News API | 获取 AI 相关讨论 | 外部 → Collector |
-| ArXiv API | 获取 AI 论文 | 外部 → Collector |
-| GitHub Trending | 获取 AI 热门项目 | 外部 → Collector |
-| PostgreSQL | 数据持久化 | Collector → DB → API |
-| Nuxt 3 前端 | 展示数据 | API → 浏览器 |
-
-### 核心模块划分
-
-| 模块 | 职责 |
-|------|------|
-| `backend/cmd/server` | 后端入口，启动 HTTP 服务和定时任务 |
-| `backend/internal/api` | Gin HTTP handler，提供 RESTful API |
-| `backend/internal/collector` | 多源数据采集器 |
-| `backend/internal/model` | 数据模型和数据库操作 |
-| `backend/internal/scheduler` | 定时任务管理 |
-| `backend/internal/config` | 配置管理（统一加载各采集器参数） |
-| `frontend/` | Nuxt 3 前端应用 |
+| NewsAPI (newsapi.org) | 获取 AI 新闻 | infrastructure/collector/newsapi |
+| Hacker News API | 获取 AI 相关讨论 | infrastructure/collector/hackernews |
+| ArXiv API | 获取 AI 论文 | infrastructure/collector/arxiv |
+| GitHub Trending | 获取 AI 热门项目 | infrastructure/collector/githubtrending |
+| PostgreSQL | 数据持久化 | infrastructure/persistence/postgres |
+| Nuxt 3 前端 | 展示数据 | frontend/ |
 
 ---
 
@@ -133,179 +180,581 @@ AI 行业发展迅速，每天有大量 AI 相关新闻和开源项目涌现。�
 
 ### 4.1 `backend/cmd/server` — 后端入口
 
-- **职责**: 配置加载、DB 连接初始化、启动 HTTP 服务和定时任务
+- **职责**: 配置加载、依赖组装（bootstrap DI）、启动 HTTP 服务和定时任务
 - **输入**: 命令行参数、环境变量、配置文件
 - **输出**: 无（持续运行的后台进程）
 - **关键逻辑**:
   1. 读取配置（DB 连接串、采集器 API Key、端口、ADMIN_TOKEN 等）
-  2. 初始化数据库连接，自动建表（AutoMigrate）
-  3. 启动 Gin HTTP 服务，注册路由
-  4. 注册定时任务（每日 9:00 采集）
-  5. **启动空数据检查**: 若数据库中无数据，触发首次采集或提示用户手动触发
-  6. 优雅关闭（信号处理）
-- **Wiring（模块组装）伪代码**:
+  2. 初始化数据库连接，执行 AutoMigrate
+  3. 通过 bootstrap 组装所有依赖（domain → infrastructure → application → interfaces）
+  4. 启动 Gin HTTP 服务，注册路由
+  5. 注册定时任务（每日 9:00 采集）
+  6. **启动空数据检查**: 若数据库中无数据，触发首次采集或提示用户手动触发
+  7. 优雅关闭（信号处理）
+- **Wiring（依赖组装）伪代码**:
 
 ```go
 func main() {
-    cfg := config.Load()                // 加载配置
-    db := model.InitDB(cfg.DSN)         // 初始化 DB
-    articleCollectors := collector.NewArticleCollectors(cfg)  // 初始化新闻采集器
-    projectCollectors := collector.NewProjectCollectors(cfg)  // 初始化项目采集器
-    scheduler := scheduler.New(articleCollectors, projectCollectors, db)
-    router := api.SetupRouter(db, scheduler)
+    cfg := config.Load()                       // shared.Config
 
-    // 空数据检查：检测到空库则触发首次采集
-    if model.IsEmpty(db) {
+    // === infrastructure ===
+    db := postgres.NewDB(cfg.DSN)
+    postgres.AutoMigrate(db)
+
+    articleRepo := postgres.NewArticleRepo(db) // content.ArticleRepository
+    projectRepo := postgres.NewProjectRepo(db) // content.ProjectRepository
+    runRepo := postgres.NewRunRepo(db)         // collection.RunRepository
+    txnMgr := postgres.NewTransactionManager(db) // collection.TransactionManager
+
+    collectors := []collection.ArticleCollector{
+        newsapi.New(cfg),
+        hackernews.New(cfg),
+        arxiv.New(cfg),
+    }
+    projectCollectors := []collection.ProjectCollector{
+        githubtrending.New(cfg),
+    }
+
+    // === application ===
+    articleSvc := content.NewArticleService(articleRepo)
+    projectSvc := content.NewProjectService(projectRepo)
+    collectSvc := collection.NewCollectService(
+        txnMgr, collectors, projectCollectors, articleRepo, projectRepo, runRepo,
+    )
+
+    // === interfaces/http ===
+    router := httpapi.SetupRouter(articleSvc, projectSvc, collectSvc, cfg)
+
+    // === infrastructure/cron ===
+    sched := cron.NewScheduler(collectSvc)
+    sched.Start(cfg.CronSpec)
+
+    // 空数据检查
+    if articleRepo.IsEmpty(ctx) && projectRepo.IsEmpty(ctx) {
         log.Warn("数据库为空，请手动触发采集或等待定时任务")
     }
 
-    go scheduler.Start(cfg.CronSpec)    // 启动定时任务
-    router.Run(cfg.ListenAddr)          // 启动 HTTP（含 /healthz, /ready）
+    router.Run(cfg.ListenAddr)
 }
 ```
 
-### 4.2 `backend/internal/collector` — 数据采集器
+### 4.2 `backend/internal/domain` — 领域层
 
-按接口 `ArticleCollector` / `ProjectCollector` 实现多个采集源，便于扩展：
+**约束**: 零外部依赖，不依赖 GORM、Gin、HTTP client、cron、LLM SDK。定义核心实体、值对象、repository 接口。
+
+#### 4.2.1 domain/content — 内容上下文
 
 ```go
-// ArticleCollector 采集新闻类数据（NewsAPI / HN / ArXiv）
+package content
+
+// Article 新闻实体
+type Article struct {
+    ID          int64
+    Title       string
+    Summary     string
+    Source      string    // newsapi / hackernews / arxiv
+    SourceName  string
+    SourceID    string    // 来源端原始 ID
+    URL         string
+    ExternalID  string    // 用于去重
+    PublishedAt time.Time
+    CreatedAt   time.Time
+    UpdatedAt   time.Time
+}
+
+// Project GitHub 项目实体
+type Project struct {
+    ID           int64
+    Name         string    // owner/repo
+    Description  string
+    URL          string
+    Language     string
+    Stars        int
+    StarsToday   int
+    Forks        int
+    Topics       []string
+    CollectedAt  time.Time
+    CreatedAt    time.Time
+    UpdatedAt    time.Time
+}
+
+// ArticleRepository 仓储接口（实现放在 infrastructure/persistence）
+type ArticleRepository interface {
+    FindByID(ctx context.Context, id int64) (*Article, error)
+    List(ctx context.Context, page, pageSize int, source string) ([]*Article, int64, error)
+    BatchUpsert(ctx context.Context, articles []*Article) error
+    IsEmpty(ctx context.Context) (bool, error)
+}
+
+// ProjectRepository 仓储接口
+type ProjectRepository interface {
+    FindByID(ctx context.Context, id int64) (*Project, error)
+    List(ctx context.Context, page, pageSize int, language string, date string) ([]*Project, int64, error)
+    ListLanguages(ctx context.Context) ([]string, error)
+    BatchUpsert(ctx context.Context, projects []*Project) error
+    IsEmpty(ctx context.Context) (bool, error)
+}
+```
+
+#### 4.2.2 domain/collection — 采集上下文
+
+```go
+package collection
+
+// CollectionRun 采集运行记录实体
+type CollectionRun struct {
+    ID          int64
+    TriggerType string          // scheduled / manual
+    Status      string          // running / completed / failed / partial
+    StartedAt   time.Time
+    FinishedAt  *time.Time
+    DurationMs  *int
+    CreatedAt   time.Time
+}
+
+// SourceResult 各源采集结果值对象
+type SourceResult struct {
+    RunID         int64
+    Source        string
+    Status        string        // ok / failed / skipped
+    ItemCount     int
+    RawBytes      int
+    ErrorMessage  string
+}
+
+// CollectedArticle 采集器产出的原始文章数据（值对象）
+// 由 application 层转换为 content.Article 实体后落库
+type CollectedArticle struct {
+    Title       string
+    Summary     string
+    Source      string
+    SourceName  string
+    SourceID    string
+    URL         string
+    ExternalID  string
+    PublishedAt time.Time
+}
+
+// CollectedProject 采集器产出的原始项目数据（值对象）
+// 由 application 层转换为 content.Project 实体后落库
+type CollectedProject struct {
+    Name        string
+    Description string
+    URL         string
+    Language    string
+    Stars       int
+    StarsToday  int
+    Forks       int
+    Topics      []string
+}
+
+// ArticleCollector 采集器接口（由 infrastructure/collector 实现）
 type ArticleCollector interface {
-    FetchArticles(ctx context.Context) ([]*Article, error)
+    FetchArticles(ctx context.Context) ([]CollectedArticle, error)
     Name() string
 }
 
-// ProjectCollector 采集项目类数据（GitHub Trending）
+// ProjectCollector 采集器接口
 type ProjectCollector interface {
-    FetchProjects(ctx context.Context) ([]*Project, error)
+    FetchProjects(ctx context.Context) ([]CollectedProject, error)
     Name() string
 }
 
-// CollectionResult 携带采集元数据，供调用方判断健康度
-type CollectionResult struct {
-    Source     string
-    RawBytes   int       // 原始响应字节数
-    ItemCount  int       // 解析后条目数
-    Duration   time.Duration
-    Err        error
+// RunRepository 采集运行仓储接口
+type RunRepository interface {
+    CreateRun(ctx context.Context, run *CollectionRun) error
+    UpdateRun(ctx context.Context, run *CollectionRun) error
+    AddSourceResult(ctx context.Context, result *SourceResult) error
+    GetRun(ctx context.Context, runID int64) (*CollectionRun, error)
+    GetLatestRun(ctx context.Context) (*CollectionRun, error)
+    GetLatestSourceResults(ctx context.Context, runID int64) ([]*SourceResult, error)
 }
 ```
 
-| 采集器 | 目标源 | 接口 | 说明 |
-|--------|--------|------|------|
-| `newsapi` | newsapi.org | ArticleCollector | 使用 API Key，查询 "AI" 关键词 |
-| `hackernews` | Hacker News API | ArticleCollector | 获取热门帖子，筛选 AI 相关（关键词匹配标题） |
-| `arxiv` | ArXiv API | ArticleCollector | 查询 AI (cs.AI, cs.LG, cs.CL) 分类新论文 |
-| `github` | GitHub Trending | ProjectCollector | 爬取 Trending 页面 AI 相关项目 |
-
-**配置管理**（统一通过配置结构体管理）:
+#### 4.2.3 domain/knowledge — 知识库上下文（v1 边界接口）
 
 ```go
-type Config struct {
-    NewsAPIKey     string        `mapstructure:"NEWSAPI_KEY"`
-    NewsAPITimeout time.Duration `mapstructure:"NEWSAPI_TIMEOUT"`
-    HNTimeout       time.Duration `mapstructure:"HN_TIMEOUT"`
-    ArXivTimeout   time.Duration `mapstructure:"ARXIV_TIMEOUT"`
-    // GitHub 采集器配置
-    GitHubTimeout    time.Duration `mapstructure:"GITHUB_TIMEOUT"`
-    GitHubUserAgent  string        `mapstructure:"GITHUB_USER_AGENT"`
+package knowledge
+
+// Document 可检索文档
+type Document struct {
+    ID       int64
+    Title    string
+    Content  string
+    Source   string      // article / project / manual
+    SourceID int64
+}
+
+// DocumentRepository 文档仓储接口（由 infrastructure/persistence 实现）
+type DocumentRepository interface {
+    Save(ctx context.Context, doc *Document) error
+    FindByID(ctx context.Context, id int64) (*Document, error)
+    Search(ctx context.Context, query string, limit int) ([]*Document, error)
+}
+
+// Retriever 向量检索接口（由 infrastructure/llm 实现）
+type Retriever interface {
+    Retrieve(ctx context.Context, query string, topK int) ([]*Document, error)
 }
 ```
+
+> v1 仅定义实体和端口接口占位，不实现业务逻辑，不引入 pgvector / embedding 依赖。
+
+#### 4.2.4 domain/chat — 对话上下文（v1 边界接口）
+
+```go
+package chat
+
+type Conversation struct {
+    ID        int64
+    Title     string
+    CreatedAt time.Time
+}
+
+type Message struct {
+    ID             int64
+    ConversationID int64
+    Role           string       // user / assistant
+    Content        string
+    Citations      []Citation
+}
+
+type Citation struct {
+    SourceType string    // article / project
+    SourceID   int64
+    Snippet    string
+}
+
+// ConversationRepository 会话仓储接口
+type ConversationRepository interface {
+    Create(ctx context.Context, conv *Conversation) error
+    FindByID(ctx context.Context, id int64) (*Conversation, error)
+    List(ctx context.Context, page, pageSize int) ([]*Conversation, int64, error)
+}
+
+// MessageRepository 消息仓储接口
+type MessageRepository interface {
+    Create(ctx context.Context, msg *Message) error
+    ListByConversation(ctx context.Context, convID int64) ([]*Message, error)
+}
+
+// LLMPort LLM 调用端口（由 infrastructure/llm 实现）
+type LLMPort interface {
+    Chat(ctx context.Context, req LLMChatRequest) (*LLMChatResponse, error)
+    ChatStream(ctx context.Context, req LLMChatRequest) (<-chan string, error)
+}
+```
+
+> v1 仅定义实体和端口接口占位，不实现业务逻辑。
+
+### 4.3 `backend/internal/application` — 应用层
+
+**约束**: 仅依赖 domain 层接口，编排用例逻辑、管理事务边界，不包含基础设施细节。
+
+#### 4.3.1 application/content — 内容用例
+
+```go
+package content
+
+type ArticleService struct {
+    repo content.ArticleRepository
+}
+
+func NewArticleService(repo content.ArticleRepository) *ArticleService
+
+// ListArticles — 分页查询新闻列表，可选按 source 筛选
+func (s *ArticleService) ListArticles(ctx context.Context, page, pageSize int, source string) ([]content.Article, int64, error)
+
+// GetArticle — 查询单条新闻详情
+func (s *ArticleService) GetArticle(ctx context.Context, id int64) (*content.Article, error)
+
+
+type ProjectService struct {
+    repo content.ProjectRepository
+}
+
+func NewProjectService(repo content.ProjectRepository) *ProjectService
+
+// ListProjects — 分页查询项目列表，可选按 language / date 筛选
+func (s *ProjectService) ListProjects(ctx context.Context, page, pageSize int, language, date string) ([]content.Project, int64, error)
+
+// GetProject — 查询单个项目详情
+func (s *ProjectService) GetProject(ctx context.Context, id int64) (*content.Project, error)
+
+// ListLanguages — 获取所有已采集的项目语言列表
+func (s *ProjectService) ListLanguages(ctx context.Context) ([]string, error)
+```
+
+#### 4.3.2 application/collection — 采集用例
+
+```go
+package collection
+
+// TransactionManager 事务管理器端口（由 infrastructure/persistence 实现）
+// 用于在 use case 中声明事务边界
+type TransactionManager interface {
+    Execute(ctx context.Context, fn func(ctx context.Context) error) error
+}
+
+type CollectService struct {
+    // atomic 并发锁，覆盖 manual 和 scheduled 两种触发，覆盖整个后台采集生命周期
+    collecting        int32
+    txnMgr            TransactionManager
+    articleCollectors []collection.ArticleCollector
+    projectCollectors []collection.ProjectCollector
+    articleRepo       content.ArticleRepository
+    projectRepo       content.ProjectRepository
+    runRepo           collection.RunRepository
+}
+
+// TriggerCollection — 触发一次全量采集，返回 run_id
+// 原子锁在 CollectService 内部管理，cron 和 HTTP handler 只需直接调用
+func (s *CollectService) TriggerCollection(ctx context.Context, triggerType string) (int64, error)
+
+// GetCollectionStatus — 查询指定 run_id 的采集状态和各源明细
+func (s *CollectService) GetCollectionStatus(ctx context.Context, runID int64) (*RunStatus, error)
+
+// GetLatestStats — 获取概览统计（今日/总数、最近采集状态、失败/禁用源）
+func (s *CollectService) GetLatestStats(ctx context.Context) (*Stats, error)
+```
+
+**TriggerCollection 伪代码**:
+
+```go
+func (s *CollectService) TriggerCollection(ctx context.Context, triggerType string) (int64, error) {
+    if !atomic.CompareAndSwapInt32(&s.collecting, 0, 1) {
+        return 0, ErrCollectionInProgress   // 409 Conflict
+    }
+
+    // 创建采集运行记录
+    run := &collection.CollectionRun{
+        TriggerType: triggerType,
+        Status:      "running",
+        StartedAt:   time.Now(),
+    }
+    if err := s.runRepo.CreateRun(ctx, run); err != nil {
+        atomic.StoreInt32(&s.collecting, 0)
+        return 0, err
+    }
+
+    // 后台异步执行采集
+    go s.runCollection(context.Background(), run.ID)
+    return run.ID, nil
+}
+
+func (s *CollectService) runCollection(ctx context.Context, runID int64) {
+    ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
+    defer cancel()
+    defer atomic.StoreInt32(&s.collecting, 0)   // 采集结束时释放锁
+
+    // 各采集器并行执行，逐一提交事务事务
+    // 使用 txnMgr 声明事务边界：
+    //   txnMgr.Execute(ctx, func(txCtx context.Context) error {
+    //       s.runRepo.UpdateRun(txCtx, run)
+    //       s.articleRepo.BatchUpsert(txCtx, articles)
+    //       s.runRepo.AddSourceResult(txCtx, result)
+    //       return nil
+    //   })
+}
+```
+
+### 4.4 `backend/internal/interfaces/http` — HTTP 接口层
+
+**职责**: 参数解析、鉴权、统一响应格式化  
+**框架**: Gin  
+**依赖**: 仅依赖 application 层 service
+
+**路由表**:
+
+| 方法 | 路径 | Handler | 鉴权 |
+|------|------|---------|------|
+| GET | /api/v1/news | ListArticles | 无 |
+| GET | /api/v1/news/:id | GetArticle | 无 |
+| GET | /api/v1/projects | ListProjects | 无 |
+| GET | /api/v1/projects/:id | GetProject | 无 |
+| GET | /api/v1/languages | ListLanguages | 无 |
+| GET | /api/v1/stats | GetStats | 无 |
+| POST | /api/v1/collect | TriggerCollection | Bearer Token |
+| GET | /api/v1/collect/status | GetCollectionStatus | 无 |
+| GET | /healthz | HealthCheck | 无 |
+| GET | /ready | ReadinessCheck | 无 |
+
+**统一响应格式**:
+
+```go
+type Response struct {
+    Code    int         `json:"code"`
+    Message string      `json:"message"`
+    Data    interface{} `json:"data,omitempty"`
+}
+
+type PaginatedData struct {
+    Items    interface{} `json:"items"`
+    Total    int64       `json:"total"`
+    Page     int         `json:"page"`
+    PageSize int         `json:"page_size"`
+}
+```
+
+**Handler 示例**:
+
+```go
+func (h *ArticleHandler) ListArticles(c *gin.Context) {
+    var req ListArticlesRequest
+    if err := c.ShouldBindQuery(&req); err != nil {
+        c.JSON(400, Response{Code: 1001, Message: "参数错误: " + err.Error()})
+        return
+    }
+    articles, total, err := h.svc.ListArticles(c.Request.Context(), req.Page, req.PageSize, req.Source)
+    if err != nil {
+        c.JSON(500, Response{Code: 5001, Message: "数据库错误"})
+        return
+    }
+    c.JSON(200, Response{Code: 0, Message: "ok", Data: PaginatedData{
+        Items:    articles,
+        Total:    total,
+        Page:     req.Page,
+        PageSize: req.PageSize,
+    }})
+}
+```
+
+**鉴权中间件**:
+
+```go
+func AdminAuthMiddleware(token string) gin.HandlerFunc {
+    return func(c *gin.Context) {
+        if token == "" {
+            c.AbortWithStatusJSON(403, Response{Code: 1001, Message: "管理员 Token 未配置"})
+            return
+        }
+        if c.GetHeader("Authorization") != "Bearer "+token {
+            c.AbortWithStatusJSON(403, Response{Code: 1001, Message: "无效 Token"})
+            return
+        }
+        c.Next()
+    }
+}
+```
+
+### 4.5 `backend/internal/infrastructure` — 基础设施层
+
+实现 domain 层定义的接口，不暴露具体实现细节到上层。
+
+#### 4.5.1 persistence/postgres — GORM 持久化
+
+**职责**: 实现 domain 层 repository 接口。
+
+**GORM 模型**（包内私有，不暴露到 domain）:
+
+```go
+type articleModel struct {
+    ID          int64     `gorm:"primaryKey;autoIncrement"`
+    Title       string    `gorm:"type:varchar(500);not null"`
+    Summary     string    `gorm:"type:text"`
+    Source      string    `gorm:"type:varchar(100);not null;index"`
+    SourceName  string    `gorm:"type:varchar(200)"`
+    SourceID    string    `gorm:"type:varchar(500)"`
+    URL         string    `gorm:"type:varchar(1000);not null;uniqueIndex"`
+    ExternalID  string    `gorm:"type:varchar(500);index"`
+    PublishedAt time.Time `gorm:"type:timestamptz;index"`
+    CreatedAt   time.Time `gorm:"type:timestamptz;autoCreateTime"`
+    UpdatedAt   time.Time `gorm:"type:timestamptz;autoUpdateTime"`
+}
+
+func (articleModel) TableName() string { return "articles" }
+```
+
+**Repository 实现示例**:
+
+```go
+type articleRepo struct {
+    db *gorm.DB
+}
+
+func NewArticleRepo(db *gorm.DB) domain.ArticleRepository {
+    return &articleRepo{db: db}
+}
+
+func (r *articleRepo) BatchUpsert(ctx context.Context, articles []*domain.Article) error {
+    models := toModels(articles)
+    return r.db.WithContext(ctx).
+        Clauses(clause.OnConflict{DoNothing: true}).
+        CreateInBatches(models, 100).Error
+}
+```
+
+**幂等写入**: `INSERT ... ON CONFLICT DO NOTHING`，避免先查后插的竞态条件。  
+**事务保证**: 每个采集源的写入使用独立事务包裹，一个源内全成功或全回滚。
+
+#### 4.5.2 collector — 外部 API 适配器
+
+实现 domain 层的 `ArticleCollector` / `ProjectCollector` 接口。
+
+| 适配器 | 目标源 | 接口 | 说明 |
+|--------|--------|------|------|
+| `newsapi` | newsapi.org | ArticleCollector | API Key，查询 "AI" 关键词 |
+| `hackernews` | Hacker News API | ArticleCollector | 热门帖子，关键词匹配标题 |
+| `arxiv` | ArXiv API | ArticleCollector | cs.AI, cs.LG, cs.CL 分类 |
+| `githubtrending` | GitHub Trending | ProjectCollector | 爬取 Trending 页面 |
 
 **异常处理**:
 - 每个采集器独立运行，单个源失败不影响其他源
-- 网络超时默认 30s（ArXiv 可放宽到 60s）
-- 采集结果去重（按外部 ID）
-- 采集错误记录日志但不中断流程
+- 网络超时默认 30s（ArXiv 放宽到 60s）
+- 采集错误记录日志不中断流程
 
-**GitHub Trending 爬取稳定性措施**（M2）:
-- 设置完整的 HTTP Headers（User-Agent、Accept: text/html, */*、Accept-Language: zh-CN,en-US）
-- **解析结果合理性校验**: 若解析结果为 0 条或显著低于历史均值（如 < 5 条），记录 WARNING 级日志并标记该采集器为"部分失败"
-- 每次采集记录原始响应字节数和解析条目数到日志，方便排障
-- 采集连续失败时自动降级，不影响其他数据源
+**GitHub Trending 爬取稳定性措施**:
+- 完整 HTTP Headers（User-Agent、Accept、Accept-Language）
+- **解析结果合理性校验**: 0 条或显著低于历史均值（< 5 条）→ WARNING 日志 + "部分失败"
 - 采集日志格式: `collection_result source=github status=ok count=15 raw_bytes=45000 duration=8s`
 
-### 4.3 `backend/internal/model` — 数据模型
+#### 4.5.3 cron — 定时任务适配器
 
-**输入**: 采集器解析后的结构化数据  
-**输出**: GORM 模型定义，供 API 和采集器使用
+**职责**: 定时触发采集任务  
+**框架**: `robfig/cron`
 
-关键设计：
-- 使用 GORM AutoMigrate 自动建表
-- 所有表含 `created_at` 和 `updated_at`
-- **幂等写入**: 使用 `INSERT ... ON CONFLICT DO NOTHING`（`Clauses(clause.OnConflict{DoNothing: true})`），避免先查后插的竞态条件
-- **事务保证**: 每个采集源的数据写入使用独立数据库事务包裹，一个源内的写入要么全部成功，要么全部回滚（不同源之间不需要跨源事务）
-
-### 4.4 `backend/internal/api` — API Handler
-
-**职责**: 提供 RESTful API  
-**框架**: Gin
-
-| 方法 | 路径 | 说明 |
-|------|------|------|
-| GET | /api/v1/news | 获取新闻列表（分页） |
-| GET | /api/v1/news/:id | 获取新闻详情 |
-| GET | /api/v1/projects | 获取项目列表（分页+筛选） |
-| GET | /api/v1/projects/:id | 获取项目详情 |
-| GET | /api/v1/languages | 获取项目语言列表（筛选用） |
-| GET | /api/v1/stats | 获取概览统计数据 |
-| POST | /api/v1/collect | 手动触发采集（Token 鉴权，异步返回 run_id） |
-| GET | /api/v1/collect/status | 查询采集状态（?run_id=123） |
-| GET | /healthz | 存活检查 |
-| GET | /ready | 就绪检查（含 DB 连接检查） |
-
-### 4.5 `backend/internal/scheduler` — 定时任务与并发保护
-
-**输入**: 定时触发信号  
-**输出**: 调用 Collector 采集并存储数据到 DB
-
-**定时调度**:
-- 使用 `robfig/cron` 库管理定时任务
 - 默认每天 9:00 执行
-- 支持手动触发采集（API: POST /api/v1/collect）
+- 通过 application/collection CollectService 触发
+- 并发锁统一在 CollectService 内部管理，cron 适配器无需独立维护锁
 
-**并发保护（M1）**:
 ```go
 type Scheduler struct {
-    collecting   int32  // atomic 状态标记: 0=空闲, 1=采集中
-    mu           sync.Mutex
-    collectedAt  time.Time
+    svc *collection.CollectService
 }
 
 func (s *Scheduler) Collect(ctx context.Context) error {
-    if !atomic.CompareAndSwapInt32(&s.collecting, 0, 1) {
-        return ErrCollectionInProgress  // 调用方返回 409
-    }
-
-    // 使用 context.WithTimeout 保证超时取消
-    // goroutine 与锁生命周期严格绑定，不存在锁释放后后台仍在运行的窗口
-    ctx, cancel := context.WithTimeout(ctx, 15*time.Minute)
-    defer cancel()
-
-    err := s.runCollection(ctx)
-    atomic.StoreInt32(&s.collecting, 0)
+    _, err := s.svc.TriggerCollection(ctx, "scheduled")
     return err
-}
-
-func (s *Scheduler) runCollection(ctx context.Context) error {
-    // 所有采集器和 DB 写入都接收 ctx
-    // 超时/取消时通过 ctx.Done() 传递取消信号
-    // 采集器实现应监听 ctx.Done() 及时返回
-    select {
-    case <-ctx.Done():
-        return ctx.Err()
-    default:
-    }
-    // 执行采集逻辑...
-    return nil
 }
 ```
 
-- 使用 `sync.Mutex` + `sync/atomic` 状态标记（单进程场景，无需分布式锁）
-- 正在采集时调用方收到 `409 Conflict`
-- 锁超时保护：15 分钟超时通过 context.WithTimeout 传递取消信号，不再依赖 goroutine + time.After 模式，消除锁释放后残留 goroutine 继续执行的风险
+### 4.6 `backend/internal/shared` — 共享层
 
-### 4.6 `frontend/` — Nuxt 3 前端
+被所有层引用，包含通用类型。
+
+```go
+package shared
+
+type Pagination struct {
+    Page     int `form:"page"`
+    PageSize int `form:"page_size"`
+}
+
+type Config struct {
+    DSN             string
+    ListenAddr      string
+    CronSpec        string
+    AdminToken      string
+    NewsAPIKey      string
+    NewsAPITimeout  time.Duration
+    HNTimeout       time.Duration
+    ArXivTimeout    time.Duration
+    GitHubTimeout   time.Duration
+    GitHubUserAgent string
+}
+```
+
+### 4.7 `frontend/` — Nuxt 3 前端
 
 **页面结构**:
 
@@ -317,10 +766,9 @@ func (s *Scheduler) runCollection(ctx context.Context) error {
 ```
 
 **数据获取**:
-- 使用 Nuxt 3 `useFetch` / `useAsyncData` 在服务端渲染时请求后端 API
+- 使用 Nuxt 3 `useFetch` / `useAsyncData` SSR 请求后端 API
 - 前端开发时可配置 `apiBase` 指向 `http://localhost:8080`
-- 页面内容由后端 API 返回，前端负责展示
-- **空数据提示**: 后端返回各数据源状态信息，前端在对应模块展示提示（如"NewsAPI 未配置，该源暂不可用"）
+- **空数据提示**: 后端返回各数据源状态信息，前端展示友好提示
 
 **UI 组件规划**:
 - `AppHeader` — 顶部导航
@@ -333,6 +781,8 @@ func (s *Scheduler) runCollection(ctx context.Context) error {
 ---
 
 ## 五、数据设计
+
+> 以下表结构对应 `infrastructure/persistence/postgres` 层的 GORM 模型，是物理存储实现。domain 层不直接感知这些表结构，通过 repository 接口访问数据。
 
 ### 5.1 表结构
 
@@ -695,21 +1145,24 @@ GET /ready
 
 **每日采集流程**:
 ```
-09:00 定时触发
-  → 检查 atomic 状态（是否已在采集中）
-  → 设置采集中状态
-  → 创建 collection_runs 记录（status=running）
-  → 并行调用所有采集器（每个采集器独立超时控制，通过 ctx 传递取消信号）
-    → newsapi: GET https://newsapi.org/v2/everything?q=AI
-    → hackernews: GET https://hacker-news.firebaseio.com/v0/topstories.json
-    → arxiv: GET http://export.arxiv.org/api/query?search_query=cat:cs.AI
-    → github: GET https://github.com/trending（含完整 HTTP Headers）
-  → 各采集器解析响应，转换为统一结构
-  → 每个采集源独立事务写入 DB（INSERT ... ON CONFLICT DO NOTHING）
-  → 每个源完成后写入 collection_source_results（记录状态、条目数、耗时、错误信息）
-  → 更新 collection_runs 状态（completed/partial/failed）、duration、finished_at
-  → 日志记录采集结果（格式: collection_result source=xxx status=ok/fail count=N raw_bytes=N duration=N）
-  → 清除采集中状态
+09:00 定时触发 / POST /api/v1/collect 手动触发
+  → CollectService.TriggerCollection 检查 atomic 锁
+  → 锁空闲：获取锁，创建 collection_runs 记录（status=running）
+  → 锁占用：返回 409 Conflict（错误码 2001）
+  → 后台 goroutine 执行 runCollection（15 分钟超时）
+    → 并行调用所有采集器（每个采集器独立超时控制）
+      → newsapi: GET https://newsapi.org/v2/everything?q=AI
+      → hackernews: GET https://hacker-news.firebaseio.com/v0/topstories.json
+      → arxiv: GET http://export.arxiv.org/api/query?search_query=cat:cs.AI
+      → github: GET https://github.com/trending（含完整 HTTP Headers）
+    → 各采集器解析响应，转换为 CollectedArticle / CollectedProject
+    → application 层将值对象转换为 content.Article / content.Project
+    → 使用 TransactionManager 声明事务边界
+    → 每个采集源在独立事务中写入 DB（INSERT ... ON CONFLICT DO NOTHING）
+    → 每个源完成后写入 collection_source_results
+    → 更新 collection_runs 状态、duration、finished_at
+    → 日志记录采集结果
+  → runCollection 结束时 defer 释放 atomic 锁
 ```
 
 **前端展示流程**:
@@ -740,7 +1193,7 @@ GET /ready
 - 每个采集器最多重试 2 次（指数退避：5s, 15s）
 - 定时任务失败后等待下一次触发，不自动补跑
 - 支持 API 手动触发补偿采集
-- 锁超时保护：采集卡死超过 15 分钟通过 context.WithTimeout 取消，锁与 goroutine 生命周期严格绑定
+- 锁超时保护：采集卡死超过 15 分钟通过 context.WithTimeout 取消，锁在 CollectService 内与 goroutine 生命周期严格绑定
 
 ---
 
@@ -825,33 +1278,51 @@ GET /ready
 - 输出本设计文档
 - 方案评审和人类确认
 
-### Phase 2：后端实现
-1. 初始化 Go module，引入依赖（Gin, GORM, robfig/cron, colly）
-2. 实现配置管理模块
-3. 实现数据模型和数据库初始化（含 AutoMigrate）
-4. 实现采集器（newsapi → hackernews → arxiv → github），含并发保护和结果校验
-5. 实现 API Handler（含统一响应格式、健康检查、错误码）
-6. 实现定时任务调度器（含 atomic 锁保护）
-7. 实现手动触发 API（Token 鉴权 + 并发冲突检测）
+### Phase 2：DDD 骨架搭建
+1. 初始化 Go module，引入依赖（Gin, GORM, robfig/cron）
+2. 搭建 DDD 目录结构（domain / application / interfaces / infrastructure / shared / bootstrap）
+3. 定义 domain 层实体、值对象、repository 接口（content + collection 上下文）
+4. 定义 domain 层 knowledge / chat 边界接口（仅占位，不实现业务逻辑）
+5. 实现 shared 层通用类型（Config、分页、错误码、时间工具）
 
-### Phase 3：前端实现
-1. 初始化 Nuxt 3 项目
-2. 配置 TailwindCSS + NaiveUI
-3. 实现页面布局和导航
-4. 实现首页（新闻列表 + 概览）
-5. 实现项目页（卡片 + 筛选）
-6. 对接后端 API
+### Phase 3：基础设施实现
+1. 实现 persistence/postgres 层：GORM 模型、AutoMigrate、repository 接口实现、TransactionManager 实现
+2. 实现 collector 适配器（newsapi → hackernews → arxiv → githubtrending），含超时和重试
+3. 实现 cron 定时任务适配器（通过 CollectService 触发，无需独立维护锁）
+4. 编写 adapter 单元测试（mock data 测试解析逻辑、空结果、超时）
 
-### Phase 4：测试策略
-- **采集器单元测试**: 使用 Mock 数据测试各采集器解析逻辑、超时处理、空结果处理
-- **API Handler 测试**: 使用 Gin `httptest` 测试各端点（含错误码、分页、鉴权）
-- **集成测试**: 使用 testcontainers-go 启动 PostgreSQL 进行 DB 操作测试（可选，本地开发可简化）
-- 测试优先级：API Handler > Collector（mock） > DB 操作
+### Phase 4：应用服务 + HTTP 接口
+1. 实现 application/content use case：ArticleService（ListArticles、GetArticle）和 ProjectService（ListProjects、GetProject、ListLanguages）
+2. 实现 application/collection use case：TriggerCollection（含 atomic 锁 + TransactionManager）、GetCollectionStatus、GetLatestStats
+3. 实现 interfaces/http：handler、DTO、统一响应格式、健康检查、鉴权中间件
+4. bootstrap 组装所有依赖，验证完整调用链路
+5. 编写 handler 测试（Gin httptest 各端点）
 
-### Phase 5：集成与本地运行
+### Phase 5：前端实现
+1. 初始化 Nuxt 3 项目，配置 TailwindCSS + NaiveUI
+2. 实现页面布局、导航、各页面组件
+3. 对接后端 API（先 mock 数据，后端就绪后切换）
+
+### Phase 6：集成与本地运行
 1. 前后端联调
 2. 编写 README.md（含依赖安装、数据库初始化、本地启动步骤）
 3. 本地完整运行验证
+
+### 交付顺序总结
+
+```
+Phase 2 (domain)          domain 实体 + 接口  ← 不依赖任何框架
+      ↓
+Phase 3 (infrastructure)  GORM 实现 / 采集器  ← 依赖 domain 接口
+      ↓
+Phase 4 (app + http)      use case + handler  ← 依赖 domain + infrastructure
+      ↓
+Phase 5 (frontend)        Nuxt 3 页面          ← 依赖后端 API
+      ↓
+Phase 6 (集成)            联调 + README
+```
+
+每层自底向上构建，上层依赖下层接口，可独立编译和测试。
 
 ---
 
@@ -870,11 +1341,11 @@ GET /ready
 
 ## 十三、未来扩展预留
 
-> 本章节记录已明确不进入 v1、但架构上需预先留出扩展方向的内容，避免后续大规模重构。
+> 本章节说明已明确不进入 v1、但架构上已预留边界的扩展方向。与"将来再临时补"不同，本方案已在 domain 层定义了各个 bounded context 的边界接口和实体占位，后续扩展时只需在 infrastructure 层补充实现。
 
-### 13.1 本期范围声明
+### 13.1 v1 范围声明
 
-v1 聚焦于"AI 新闻 + GitHub 项目日报"的采集、存储和展示，**不实现**以下能力：
+v1 聚焦于 `content` + `collection` + `admin`（部分）三个 bounded context 的完整实现，**不实现**以下能力：
 
 - Chat / 对话式交互
 - RAG（检索增强生成）
@@ -882,77 +1353,76 @@ v1 聚焦于"AI 新闻 + GitHub 项目日报"的采集、存储和展示，**不
 - 多用户 / 权限体系
 - 模型 API 管理
 
-### 13.2 架构扩展方向
-
-如果后续需要增加 Chat / RAG，建议的架构演进路径如下：
-
-#### 13.2.1 增加 Service 层
-
-当前分层为 `api → model/collector/scheduler`，建议演进为：
+### 13.2 架构现状
 
 ```
-internal/
-├── api/          # HTTP handler（只处理参数解析、鉴权、响应格式化）
-├── service/      # 业务逻辑层（NewsService, ProjectService, CollectService, ChatService, RAGService）
-├── repository/   # 数据访问层（替代 model 中直接调用 GORM）
-├── collector/    # 采集器（保持不变）
-├── scheduler/    # 调度器（保持不变）
-├── llm/          # LLM provider 抽象（OpenAI / 本地模型 / 其他供应商）
-├── rag/          # 文档切片、embedding、向量检索、引用组装
-└── model/        # 数据模型定义
+domain/
+├── content/    -- ✅ 完整实现：Article, Project, ArticleRepository, ProjectRepository
+├── collection/ -- ✅ 完整实现：CollectionRun, SourceResult, CollectedArticle, CollectedProject,
+│                  RunRepository, ArticleCollector, ProjectCollector
+├── knowledge/  -- 🚧 边界接口：Document, DocumentRepository, Retriever（v1 不实现业务逻辑）
+└── chat/       -- 🚧 边界接口：Conversation, Message, Citation, ConversationRepository,
+                  MessageRepository, LLMPort（v1 不实现业务逻辑）
+
+application/
+├── content/    -- ✅ ArticleService, ProjectService
+├── collection/ -- ✅ CollectService（含 atomic 锁、TransactionManager 端口）
+└── ...future: knowledge/, chat/
+
+infrastructure/
+├── persistence/postgres/ -- ✅ 含 TransactionManager 实现
+└── ...future: llm/
 ```
 
-**v1 推荐做法**：本期不强制重构为 service 层，但新增 handler 时应避免直接在 handler 中写入复杂业务逻辑，保持 handler 薄、为后续抽取 service 层留出空间。
+当需要扩展 Chat/RAG 时，新增代码集中在 infrastructure 和 application 层：
 
-#### 13.2.2 内容模型与知识模型分离
+| 新增位置 | 新增内容 |
+|----------|----------|
+| `infrastructure/persistence/postgres/` | document、document_chunk、conversation、message 表 |
+| `infrastructure/llm/` | LLM provider 适配器 |
+| `application/knowledge/` | 索引、检索用例 |
+| `application/chat/` | 对话、消息用例 |
 
-当前 `articles` / `projects` 是展示模型，不等于 RAG 知识模型。后续建议补充：
+### 13.3 内容模型与知识模型的关系
+
+当前 `articles` / `projects` 是展示模型。RAG 知识模型需要单独的 `documents` 表统一承载可检索内容：
 
 | 表名 | 用途 | 说明 |
 |------|------|------|
 | `documents` | 统一承载可检索内容 | 文章、项目 README、论文摘要等的统一视图 |
-| `document_chunks` | 切片后的文本块 | 按段落或固定窗口切片，每块关联 source document |
-| `embeddings` | 向量数据 | 使用 PostgreSQL + pgvector 扩展，避免引入独立向量库 |
-| `conversations` | 会话 | chat 会话元数据 |
-| `messages` | 消息记录 | 用户消息、助手回复、引用来源、token 用量、错误状态 |
+| `document_chunks` | 切片后的文本块 | 按段落或固定窗口切片 |
+| `embeddings` | 向量数据 | PostgreSQL + pgvector 扩展 |
+| `conversations` | 会话 | 对话元数据 |
+| `messages` | 消息记录 | 用户消息、助手回复、引用来源 |
 
 数据流：`collector → articles/projects → index_jobs → document_chunks → embeddings → retrieval → chat`
 
-**关键约束**：采集结果写入 `articles`/`projects` 后，由异步索引任务写入 `documents`/`chunks`/`embeddings`，**不在采集事务中同步做 embedding**，避免 embedding 调用的慢、失败、限流影响日报核心采集稳定性。
+**关键约束**：采集写入 `articles`/`projects` 后，由异步索引任务写入 `documents`/`chunks`/`embeddings`，**不在采集事务中同步做 embedding**。
 
-#### 13.2.3 Chat API 的流式响应预留
+### 13.4 对当前实现的约束
 
-如果后续做聊天，API 设计建议：
+- 本期代码不依赖任何 LLM / RAG 组件
+- 不引入 pgvector 或任何向量数据库依赖
+- 数据库 schema 中不与未来表名冲突（不使用 `documents`、`conversations` 等作为 v1 表名）
+
+### 13.5 Chat API 流式响应预留
+
+若后续实现聊天，API 设计建议：
 
 - `POST /api/v1/chat/conversations` — 创建会话
 - `GET /api/v1/chat/conversations` — 会话列表
 - `POST /api/v1/chat/conversations/:id/messages` — 发送消息（流式返回使用 SSE）
-- 响应中支持 `citations` 字段，用于 RAG 引用新闻、项目、论文来源
+- 响应中支持 `citations` 字段，用于 RAG 引用来源
 
-本地项目使用 SSE 比 WebSocket 实现成本更低，且与 Nuxt 3 的 `useFetch` / `EventSource` 集成良好。
+本地项目使用 SSE 比 WebSocket 实现成本更低，与 Nuxt 3 的 `EventSource` 集成良好。
 
-#### 13.2.4 权限扩展
+### 13.6 权限扩展方向
 
-当前 `ADMIN_TOKEN` 仅覆盖手动触发采集等管理操作。后续如果增加 chat 功能：
+当前 `ADMIN_TOKEN` 仅覆盖管理操作。后续增加 chat 功能时：
 
 - 管理接口与普通页面接口保持分离
 - 模型 API Key 只走环境变量，不入库、不回传前端
-- chat 请求添加并发限制和超时控制，避免模型调用失控
-
-### 13.3 技术选型建议（未来）
-
-| 能力 | 推荐方案 | 备选 |
-|------|----------|------|
-| 向量存储 | PostgreSQL + pgvector | Redis Stack, Milvus |
-| LLM Provider 抽象 | 自定义 `internal/llm` 接口 | LangChain Go（如成熟度足够） |
-| 流式响应 | SSE (Server-Sent Events) | WebSocket |
-| 文档切片 | 自定义 chunker（按段落/窗口） | — |
-
-### 13.4 对当前实现的约束
-
-- 本期采集、存储、展示的代码应保持独立，不依赖任何 LLM / RAG 组件
-- 不引入 `pgvector` 或任何向量数据库依赖
-- 数据库 schema 中不与未来表名冲突（避免使用 `documents`、`conversations` 等表名）
+- chat 请求添加并发限制和超时控制
 
 ---
 

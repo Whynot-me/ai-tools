@@ -1,0 +1,102 @@
+package bootstrap
+
+import (
+	"fmt"
+	"log"
+
+	"github.com/gin-gonic/gin"
+	appCollection "github.com/Whynot-me/ai-tools/backend/internal/application/collection"
+	appContent "github.com/Whynot-me/ai-tools/backend/internal/application/content"
+	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/arxiv"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/githubtrending"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/hackernews"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/newsapi"
+	cronpkg "github.com/Whynot-me/ai-tools/backend/internal/infrastructure/cron"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/persistence/postgres"
+	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
+	httppkg "github.com/Whynot-me/ai-tools/backend/internal/interfaces/http"
+	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"gorm.io/gorm"
+)
+
+// App 应用根容器
+type App struct {
+	DB        *gorm.DB
+	Cfg       *shared.Config
+	Engine    *gin.Engine
+	Scheduler *cronpkg.Scheduler
+}
+
+// Initialize 组装所有依赖
+func Initialize(cfg *shared.Config) (*App, error) {
+	// 1. 数据库连接
+	db, err := postgres.NewDB(cfg.DSN)
+	if err != nil {
+		return nil, fmt.Errorf("初始化数据库失败: %w", err)
+	}
+
+	// 2. 自动迁移
+	if err := postgres.AutoMigrate(db); err != nil {
+		return nil, fmt.Errorf("数据库迁移失败: %w", err)
+	}
+
+	// 3. 仓储层
+	articleRepo := postgres.NewArticleRepo(db)
+	projectRepo := postgres.NewProjectRepo(db)
+	runRepo := postgres.NewRunRepo(db)
+	txMgr := postgres.NewTransactionManager(db)
+
+	// 4. 采集器
+	var articleCollectors []domainCollection.ArticleCollector
+	var projectCollectors []domainCollection.ProjectCollector
+	var disabledSrcs []string
+
+	articleCollectors = append(articleCollectors, arxiv.New(cfg))
+
+	if cfg.NewsAPIKey != "" {
+		articleCollectors = append(articleCollectors, newsapi.New(cfg))
+	} else {
+		disabledSrcs = append(disabledSrcs, "newsapi")
+	}
+
+	articleCollectors = append(articleCollectors, hackernews.New(cfg))
+	projectCollectors = append(projectCollectors, githubtrending.New(cfg))
+
+	// 5. 应用服务
+	articleSvc := appContent.NewArticleService(articleRepo)
+	projectSvc := appContent.NewProjectService(projectRepo)
+	collectSvc := appCollection.NewCollectService(
+		articleCollectors,
+		projectCollectors,
+		articleRepo,
+		projectRepo,
+		runRepo,
+		txMgr,
+		disabledSrcs,
+	)
+
+	// 6. HTTP 处理器
+	articleHandler := handler.NewArticleHandler(articleSvc)
+	projectHandler := handler.NewProjectHandler(projectSvc)
+	collectHandler := handler.NewCollectHandler(collectSvc)
+	healthHandler := handler.NewHealthHandler(db)
+
+	// 7. 路由
+	router := httppkg.NewRouter(articleHandler, projectHandler, collectHandler, healthHandler)
+	engine := router.Setup()
+
+	// 8. 定时任务
+	scheduler := cronpkg.NewScheduler(collectSvc)
+	if err := scheduler.Start(cfg.CronSpec); err != nil {
+		return nil, fmt.Errorf("启动定时任务失败: %w", err)
+	}
+
+	log.Printf("[bootstrap] 应用初始化完成, listen=%s, cron=%s", cfg.ListenAddr, cfg.CronSpec)
+	return &App{
+		DB:        db,
+		Cfg:       cfg,
+		Engine:    engine,
+		Scheduler: scheduler,
+	}, nil
+}

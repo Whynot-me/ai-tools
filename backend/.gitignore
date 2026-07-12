@@ -1,0 +1,30 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary
+*.test
+
+# Build output
+/tmp/
+
+# Coverage
+*.out
+coverage.*
+*.coverprofile
+profile.cov
+
+# Dependency directory
+vendor/
+
+# Env file
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
