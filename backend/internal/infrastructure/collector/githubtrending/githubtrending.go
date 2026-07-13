@@ -213,7 +213,11 @@ func extractTextAfter(n *html.Node) string {
 func parseNumber(s string) int {
 	cleaned := strings.TrimSpace(s)
 	// Remove suffixes like "stars", "forks", "today", ",", "+"
-	cleaned = strings.Fields(cleaned)[0]
+	fields := strings.Fields(cleaned)
+	if len(fields) == 0 {
+		return 0
+	}
+	cleaned = fields[0]
 	cleaned = strings.ReplaceAll(cleaned, ",", "")
 	cleaned = strings.ReplaceAll(cleaned, "+", "")
 	n, _ := strconv.Atoi(cleaned)
