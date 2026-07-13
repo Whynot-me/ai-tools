@@ -3,7 +3,7 @@ import { mockArticles, mockProjects, mockLanguages, mockStats } from './useMockD
 
 export function useApi() {
   const config = useRuntimeConfig()
-  const useMock = config.public.useMock === 'true'
+  const useMock = String(config.public.useMock) !== 'false'
   const apiBase = config.public.apiBase
 
   function delay(ms: number) {
