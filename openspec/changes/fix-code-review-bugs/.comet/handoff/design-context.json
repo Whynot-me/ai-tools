@@ -1,0 +1,14 @@
+{
+  "change": "fix-code-review-bugs",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "2a3a912c5517a13d14f00afb5e2fe6fc4d48752c3f8e1f3329a6e68941fc6160",
+  "files": [
+    { "path": "openspec/changes/fix-code-review-bugs/proposal.md", "sha256": "117c3d0aed8800026636bc33ccc046177124edd66873161c3b977c87f9e7dc7a" },
+    { "path": "openspec/changes/fix-code-review-bugs/design.md", "sha256": "c386ee424db67ae5a34406dc24dd84e0d18922131ed13ef33017851e7e7cb97d" },
+    { "path": "openspec/changes/fix-code-review-bugs/tasks.md", "sha256": "35a084fdae4bc0c6d6c6a4770a263b80eb22f1c930ea04fa89741625b631511a" },
+    { "path": "openspec/changes/fix-code-review-bugs/specs/bug-fixes/spec.md", "sha256": "07458b788af4812a6e702a29fe10c57d9759aebc8d688efe34d4d107de0ab100" }
+  ]
+}
