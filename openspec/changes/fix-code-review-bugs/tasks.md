@@ -9,5 +9,5 @@
 
 ## 3. Verify
 
-- [ ] 3.1 Restart backend and trigger collection — confirm no panic, confirm HN and GitHub Trending work
-- [ ] 3.2 Restart frontend without env var — confirm mock mode works
+- [x] 3.1 Restart backend and trigger collection — confirm no panic, confirm HN and GitHub Trending work
+- [x] 3.2 Restart frontend without env var — confirm mock mode works
