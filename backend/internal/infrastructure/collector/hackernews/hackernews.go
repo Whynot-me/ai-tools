@@ -47,6 +47,7 @@ func (c *collector) FetchArticles(ctx context.Context) ([]domainCollection.Colle
 	}
 
 	type storyResult struct {
+		id    int
 		story *hnStory
 		err   error
 	}
@@ -56,7 +57,7 @@ func (c *collector) FetchArticles(ctx context.Context) ([]domainCollection.Colle
 		id := id
 		go func() {
 			story, err := c.fetchStory(ctx, id)
-			ch <- storyResult{story: story, err: err}
+			ch <- storyResult{id: id, story: story, err: err}
 		}()
 	}
 
@@ -64,7 +65,7 @@ func (c *collector) FetchArticles(ctx context.Context) ([]domainCollection.Colle
 	for i := 0; i < len(topIDs); i++ {
 		result := <-ch
 		if result.err != nil {
-			log.Printf("[hackernews] 获取故事 %d 失败: %v", 0, result.err)
+			log.Printf("[hackernews] 获取故事 %d 失败: %v", result.id, result.err)
 			continue
 		}
 		if result.story == nil || result.story.Title == "" {
