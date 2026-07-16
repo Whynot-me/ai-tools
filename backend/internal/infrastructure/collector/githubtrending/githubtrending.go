@@ -220,6 +220,19 @@ func parseNumber(s string) int {
 	cleaned = fields[0]
 	cleaned = strings.ReplaceAll(cleaned, ",", "")
 	cleaned = strings.ReplaceAll(cleaned, "+", "")
-	n, _ := strconv.Atoi(cleaned)
-	return n
+
+	multiplier := 1.0
+	if strings.HasSuffix(cleaned, "k") || strings.HasSuffix(cleaned, "K") {
+		multiplier = 1000
+		cleaned = strings.TrimSuffix(strings.TrimSuffix(cleaned, "k"), "K")
+	} else if strings.HasSuffix(cleaned, "m") || strings.HasSuffix(cleaned, "M") {
+		multiplier = 1000000
+		cleaned = strings.TrimSuffix(strings.TrimSuffix(cleaned, "m"), "M")
+	}
+
+	f, err := strconv.ParseFloat(cleaned, 64)
+	if err != nil {
+		return 0
+	}
+	return int(f * multiplier)
 }
