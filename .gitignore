@@ -30,3 +30,6 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Runtime files (PIDs, logs from start.sh)
+.runtime/
