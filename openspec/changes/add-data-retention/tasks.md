@@ -14,5 +14,5 @@
 
 ## 4. Verify
 
-- [ ] 4.1 Build passes
-- [ ] 4.2 Manual test: trigger collection, verify old records are cleaned
+- [x] 4.1 Build passes
+- [x] 4.2 Manual test: trigger collection, verify old records are cleaned
