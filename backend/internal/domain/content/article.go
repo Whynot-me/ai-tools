@@ -44,6 +44,7 @@ type ArticleRepository interface {
 	IsEmpty(ctx context.Context) (bool, error)
 	CountAll(ctx context.Context) (int64, error)
 	CountPublishedToday(ctx context.Context) (int64, error)
+	DeleteOlderThan(ctx context.Context, cutoff time.Time) error
 }
 
 // ProjectRepository 仓储接口
@@ -55,4 +56,5 @@ type ProjectRepository interface {
 	IsEmpty(ctx context.Context) (bool, error)
 	CountAll(ctx context.Context) (int64, error)
 	CountCollectedToday(ctx context.Context) (int64, error)
+	DeleteOlderThan(ctx context.Context, cutoff time.Time) error
 }

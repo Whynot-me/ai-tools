@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"time"
 
 	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
 	"gorm.io/gorm"
@@ -78,4 +79,10 @@ func (r *runRepo) GetLatestSourceResults(ctx context.Context, runID int64) ([]*d
 		result[i] = models[i].toDomain()
 	}
 	return result, nil
+}
+
+func (r *runRepo) DeleteOlderThan(ctx context.Context, cutoff time.Time) error {
+	return ExtractDB(ctx, r.db).WithContext(ctx).
+		Where("created_at < ?", cutoff).
+		Delete(&collectionRunModel{}).Error
 }

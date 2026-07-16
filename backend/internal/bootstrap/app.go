@@ -74,6 +74,7 @@ func Initialize(cfg *shared.Config) (*App, error) {
 		runRepo,
 		txMgr,
 		disabledSrcs,
+		cfg.DataRetentionDays,
 	)
 
 	// 6. HTTP 处理器

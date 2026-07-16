@@ -4,12 +4,13 @@ import "time"
 
 // Config 应用配置
 type Config struct {
-	DSN             string
-	ListenAddr      string
-	CronSpec        string
-	AdminToken      string
-	NewsAPIKey      string
-	NewsAPITimeout  time.Duration
+	DSN               string
+	ListenAddr        string
+	CronSpec          string
+	AdminToken        string
+	NewsAPIKey        string
+	DataRetentionDays int
+	NewsAPITimeout    time.Duration
 	HNTimeout       time.Duration
 	ArXivTimeout    time.Duration
 	GitHubTimeout   time.Duration
@@ -19,12 +20,13 @@ type Config struct {
 // DefaultConfig 返回默认配置
 func DefaultConfig() *Config {
 	return &Config{
-		DSN:             "host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable",
-		ListenAddr:      ":8080",
-		CronSpec:        "0 9 * * *",
-		AdminToken:      "",
-		NewsAPIKey:      "",
-		NewsAPITimeout:  30 * time.Second,
+		DSN:               "host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable",
+		ListenAddr:        ":8080",
+		CronSpec:          "0 9 * * *",
+		AdminToken:        "",
+		NewsAPIKey:        "",
+		DataRetentionDays: 30,
+		NewsAPITimeout:    30 * time.Second,
 		HNTimeout:       30 * time.Second,
 		ArXivTimeout:    60 * time.Second,
 		GitHubTimeout:   30 * time.Second,

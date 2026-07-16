@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"time"
 
 	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	"gorm.io/gorm"
@@ -92,4 +93,10 @@ func (r *articleRepo) CountPublishedToday(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("统计今日文章数失败: %w", err)
 	}
 	return count, nil
+}
+
+func (r *articleRepo) DeleteOlderThan(ctx context.Context, cutoff time.Time) error {
+	return ExtractDB(ctx, r.db).WithContext(ctx).
+		Where("published_at < ?", cutoff).
+		Delete(&articleModel{}).Error
 }

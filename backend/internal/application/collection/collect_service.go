@@ -21,6 +21,7 @@ type CollectService struct {
 	runRepo           domainCollection.RunRepository
 	txMgr             domainCollection.TransactionManager
 	disabledSrcs      []string
+	retentionDays     int
 }
 
 func NewCollectService(
@@ -31,6 +32,7 @@ func NewCollectService(
 	runRepo domainCollection.RunRepository,
 	txMgr domainCollection.TransactionManager,
 	disabledSources []string,
+	retentionDays int,
 ) *CollectService {
 	return &CollectService{
 		articleCollectors: articleCollectors,
@@ -40,6 +42,7 @@ func NewCollectService(
 		runRepo:           runRepo,
 		txMgr:             txMgr,
 		disabledSrcs:      disabledSources,
+		retentionDays:     retentionDays,
 	}
 }
 
@@ -134,6 +137,10 @@ func (s *CollectService) runCollection(runID int64) {
 
 	log.Printf("[collect] 采集完成 run_id=%d status=%s duration=%dms success=%d failed=%d skipped=%d",
 		runID, status, durationMs, successCount, failedCount, skipCount)
+
+	// 清理过期历史数据
+	s.RunCleanup(ctx)
+
 }
 
 // runArticleCollector 运行单个文章采集器
@@ -349,4 +356,24 @@ func (s *CollectService) GetLatestStats(ctx context.Context) (*Stats, error) {
 // disabledSources 获取因配置缺失而禁用的采集器列表
 func (s *CollectService) disabledSources() []string {
 	return s.disabledSrcs
+}
+
+// RunCleanup 清理超过保留天数的历史数据
+func (s *CollectService) RunCleanup(ctx context.Context) {
+	if s.retentionDays <= 0 {
+		return
+	}
+	cutoff := time.Now().AddDate(0, 0, -s.retentionDays)
+	log.Printf("[collect] 开始清理 %d 天前的历史数据, cutoff=%s", s.retentionDays, cutoff.Format("2006-01-02"))
+
+	if err := s.articleRepo.DeleteOlderThan(ctx, cutoff); err != nil {
+		log.Printf("[collect] 清理文章失败: %v", err)
+	}
+	if err := s.projectRepo.DeleteOlderThan(ctx, cutoff); err != nil {
+		log.Printf("[collect] 清理项目失败: %v", err)
+	}
+	if err := s.runRepo.DeleteOlderThan(ctx, cutoff); err != nil {
+		log.Printf("[collect] 清理采集记录失败: %v", err)
+	}
+	log.Printf("[collect] 历史数据清理完成")
 }

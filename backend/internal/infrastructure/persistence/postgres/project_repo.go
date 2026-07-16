@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"fmt"
+	"time"
 
 	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	"gorm.io/gorm"
@@ -108,4 +109,10 @@ func (r *projectRepo) CountCollectedToday(ctx context.Context) (int64, error) {
 		return 0, fmt.Errorf("统计今日项目数失败: %w", err)
 	}
 	return count, nil
+}
+
+func (r *projectRepo) DeleteOlderThan(ctx context.Context, cutoff time.Time) error {
+	return ExtractDB(ctx, r.db).WithContext(ctx).
+		Where("collected_at < ?", cutoff).
+		Delete(&projectModel{}).Error
 }

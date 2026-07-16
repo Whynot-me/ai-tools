@@ -1,6 +1,9 @@
 package collection
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // RunRepository 采集运行仓储接口
 type RunRepository interface {
@@ -10,4 +13,5 @@ type RunRepository interface {
 	GetRun(ctx context.Context, runID int64) (*CollectionRun, error)
 	GetLatestRun(ctx context.Context) (*CollectionRun, error)
 	GetLatestSourceResults(ctx context.Context, runID int64) ([]*SourceResult, error)
+	DeleteOlderThan(ctx context.Context, cutoff time.Time) error
 }

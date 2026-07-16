@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"os/signal"
 	"syscall"
 	"time"
@@ -77,6 +78,12 @@ func loadConfig() *shared.Config {
 		cfg.AdminToken = v
 	}
 	if v := os.Getenv("NEWSAPI_KEY"); v != "" {
+
+	if v := os.Getenv("DATA_RETENTION_DAYS"); v != "" {
+		if d, err := strconv.Atoi(v); err == nil && d >= 0 {
+			cfg.DataRetentionDays = d
+		}
+	}
 		cfg.NewsAPIKey = v
 	}
 

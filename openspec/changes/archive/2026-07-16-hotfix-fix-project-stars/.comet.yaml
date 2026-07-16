@@ -1,5 +1,5 @@
 workflow: hotfix
-phase: verify
+phase: archive
 context_compression: off
 build_mode: direct
 build_pause: null
@@ -12,9 +12,9 @@ auto_transition: true
 base_ref: 46dfed8ad871958581c5ead4198fa594e92abfea
 design_doc: null
 plan: null
-verify_result: pending
-verification_report: null
-branch_status: pending
+verify_result: pass
+verification_report: docs/superpowers/reports/2026-07-16-hotfix-fix-project-stars-verify.md
+branch_status: handled
 created_at: 2026-07-16
-verified_at: null
-archived: false
+verified_at: 2026-07-16
+archived: true

@@ -1,0 +1,13 @@
+{
+  "change": "add-data-retention",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "3c641829b0b4057b603eaab415e2f312639c463d3be0eb7ccd0b0220ab62301f",
+  "files": [
+    { "path": "openspec/changes/add-data-retention/proposal.md", "sha256": "1f12d980c8bd58f7b60863a21334e6f77f5f926da3ff2b72c8748bad7aebb2c4" },
+    { "path": "openspec/changes/add-data-retention/design.md", "sha256": "94aa2b80114f43b5b0af7ab45b4378ca369d5cfe46edfe4e55fc150ca336b7c6" },
+    { "path": "openspec/changes/add-data-retention/tasks.md", "sha256": "b70b2e0ce7ade5c1d4a533e38b44d61215cb5872c02e040f3baae1960ebed644" }
+  ]
+}
