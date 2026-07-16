@@ -2,6 +2,7 @@
 change: fix-code-review-bugs
 design-doc: docs/superpowers/specs/2026-07-12-fix-code-review-bugs-design.md
 base-ref: e3b9f591fffbe1d4553d2a6424727be461698077
+archived-with: 2026-07-13-fix-code-review-bugs
 ---
 
 # 实施计划：修复代码评审发现的三个 Bug

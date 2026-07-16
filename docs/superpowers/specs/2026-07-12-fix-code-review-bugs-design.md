@@ -2,6 +2,8 @@
 comet_change: fix-code-review-bugs
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-07-13-fix-code-review-bugs
+status: final
 ---
 
 # 修复代码评审发现的三个 Bug

@@ -1,5 +1,5 @@
 workflow: full
-phase: verify
+phase: archive
 context_compression: off
 build_mode: executing-plans
 build_pause: null
@@ -12,11 +12,11 @@ auto_transition: true
 base_ref: e3b9f591fffbe1d4553d2a6424727be461698077
 design_doc: docs/superpowers/specs/2026-07-12-fix-code-review-bugs-design.md
 plan: docs/superpowers/plans/2026-07-12-fix-code-review-bugs.md
-verify_result: pending
+verify_result: pass
 verification_report: docs/superpowers/reports/2026-07-12-fix-code-review-bugs-verify.md
-branch_status: pending
+branch_status: handled
 created_at: 2026-07-13
-verified_at: null
-archived: false
+verified_at: 2026-07-13
+archived: true
 handoff_context: openspec/changes/fix-code-review-bugs/.comet/handoff/design-context.json
 handoff_hash: 2a3a912c5517a13d14f00afb5e2fe6fc4d48752c3f8e1f3329a6e68941fc6160

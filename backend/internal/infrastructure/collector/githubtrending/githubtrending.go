@@ -135,18 +135,18 @@ func parseMetaDiv(div *html.Node, p *domainCollection.CollectedProject) {
 				p.Language = extractTextAfter(child)
 			}
 		}
-
-		// Stars / forks: <a href="/owner/repo/stargazers">N stars</a>
-		if child.Data == "a" {
-			text := extractText(child)
-			text = strings.TrimSpace(text)
-			if strings.Contains(text, "stars") && !strings.Contains(text, "today") {
-				p.Stars = parseNumber(text)
+			// Stars / forks: <a href="/owner/repo/stargazers">N</a>
+			if child.Data == "a" {
+				href := getAttr(child, "href")
+				text := extractText(child)
+				text = strings.TrimSpace(text)
+				if strings.Contains(href, "/stargazers") {
+					p.Stars = parseNumber(text)
+				}
+				if strings.Contains(href, "/forks") {
+					p.Forks = parseNumber(text)
+				}
 			}
-			if strings.Contains(text, "forks") {
-				p.Forks = parseNumber(text)
-			}
-		}
 
 		// Stars today: <span>N stars today</span>
 		if child.Data == "span" {

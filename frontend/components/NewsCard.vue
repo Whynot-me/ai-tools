@@ -1,6 +1,8 @@
 <template>
-  <NuxtLink
-    :to="`/news/${article.id}`"
+  <a
+    :href="article.url"
+    target="_blank"
+    rel="noopener noreferrer"
     class="group block rounded-xl border border-gray-200 bg-white p-5 transition-all hover:border-primary-200 hover:shadow-md"
   >
     <div class="flex items-start justify-between gap-4">
@@ -22,7 +24,7 @@
         </svg>
       </div>
     </div>
-  </NuxtLink>
+  </a>
 </template>
 
 <script setup lang="ts">
