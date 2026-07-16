@@ -2,6 +2,8 @@
 comet_change: add-data-retention
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-07-16-add-data-retention
+status: final
 ---
 
 # 自动清理历史数据

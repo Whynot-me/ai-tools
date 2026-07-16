@@ -1,5 +1,5 @@
 workflow: full
-phase: verify
+phase: archive
 context_compression: off
 build_mode: executing-plans
 build_pause: null
@@ -12,11 +12,11 @@ auto_transition: true
 base_ref: eeaa4aa7a1ff86e9d345c81851ce3933b8d28ab7
 design_doc: docs/superpowers/specs/2026-07-16-add-data-retention-design.md
 plan: null
-verify_result: pending
-verification_report: null
-branch_status: pending
+verify_result: pass
+verification_report: docs/superpowers/reports/2026-07-16-add-data-retention-verify.md
+branch_status: handled
 created_at: 2026-07-16
-verified_at: null
-archived: false
+verified_at: 2026-07-16
+archived: true
 handoff_context: openspec/changes/add-data-retention/.comet/handoff/design-context.json
 handoff_hash: 3c641829b0b4057b603eaab415e2f312639c463d3be0eb7ccd0b0220ab62301f
