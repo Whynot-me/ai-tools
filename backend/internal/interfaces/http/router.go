@@ -12,6 +12,7 @@ type Router struct {
 	project *handler.ProjectHandler
 	collect *handler.CollectHandler
 	health  *handler.HealthHandler
+	brief   *handler.BriefHandler
 }
 
 func NewRouter(
@@ -19,12 +20,14 @@ func NewRouter(
 	project *handler.ProjectHandler,
 	collect *handler.CollectHandler,
 	health *handler.HealthHandler,
+	brief *handler.BriefHandler,
 ) *Router {
 	return &Router{
 		article: article,
 		project: project,
 		collect: collect,
 		health:  health,
+		brief:   brief,
 	}
 }
 
@@ -59,11 +62,19 @@ func (r *Router) Setup() *gin.Engine {
 		v1.GET("/stats", r.collect.GetLatestStats)
 		v1.GET("/collect/status", r.collect.GetCollectionStatus)
 
+		// 简报接口
+		briefs := v1.Group("/briefs")
+		{
+			briefs.GET("/today", r.brief.GetToday)
+			briefs.GET("", r.brief.GetBrief) // ?date= 单条 OR ?page=&page_size= 列表
+		}
+
 		// 管理接口（需鉴权）
 		admin := v1.Group("")
 		admin.Use(middleware.AdminAuth())
 		{
 			admin.POST("/collect", r.collect.TriggerCollection)
+			admin.POST("/briefs/regenerate", r.brief.Regenerate)
 		}
 	}
 

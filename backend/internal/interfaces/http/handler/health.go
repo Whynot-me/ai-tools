@@ -9,11 +9,12 @@ import (
 
 // HealthHandler 健康检查 HTTP 处理器
 type HealthHandler struct {
-	db *gorm.DB
+	db           *gorm.DB
+	briefEnabled bool
 }
 
-func NewHealthHandler(db *gorm.DB) *HealthHandler {
-	return &HealthHandler{db: db}
+func NewHealthHandler(db *gorm.DB, briefEnabled bool) *HealthHandler {
+	return &HealthHandler{db: db, briefEnabled: briefEnabled}
 }
 
 // Healthz GET /healthz 存活检查
@@ -45,5 +46,6 @@ func (h *HealthHandler) Ready(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"status":   "ok",
 		"database": "connected",
+		"brief":    map[string]bool{"enabled": h.briefEnabled},
 	})
 }

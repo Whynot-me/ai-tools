@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	appBrief "github.com/Whynot-me/ai-tools/backend/internal/application/brief"
 	appCollection "github.com/Whynot-me/ai-tools/backend/internal/application/collection"
 	appContent "github.com/Whynot-me/ai-tools/backend/internal/application/content"
 	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
@@ -14,6 +15,7 @@ import (
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/hackernews"
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/collector/newsapi"
 	cronpkg "github.com/Whynot-me/ai-tools/backend/internal/infrastructure/cron"
+	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/llm"
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/persistence/postgres"
 	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
 	httppkg "github.com/Whynot-me/ai-tools/backend/internal/interfaces/http"
@@ -87,14 +89,35 @@ func Initialize(cfg *shared.Config) (*App, error) {
 	articleHandler := handler.NewArticleHandler(articleSvc)
 	projectHandler := handler.NewProjectHandler(projectSvc)
 	collectHandler := handler.NewCollectHandler(collectSvc)
-	healthHandler := handler.NewHealthHandler(db)
+
+	// 6b. 简报（依赖 LLM）
+	briefRepo := postgres.NewBriefRepo(db, loc)
+
+	var briefSvc *appBrief.BriefService
+	var briefHandler *handler.BriefHandler
+	briefEnabled := false
+	if cfg.LLMAPIKey != "" {
+		llmClient := llm.NewOpenAIClient(
+			cfg.LLMBaseURL,
+			cfg.LLMAPIKey,
+			cfg.LLMModel,
+			cfg.LLMProvider,
+			cfg.LLMTimeout,
+		)
+		gen := llm.NewBriefGenerator(llmClient)
+		briefSvc = appBrief.NewBriefService(articleRepo, projectRepo, briefRepo, gen)
+		briefEnabled = true
+	}
+	briefHandler = handler.NewBriefHandler(briefSvc)
+
+	healthHandler := handler.NewHealthHandler(db, briefEnabled)
 
 	// 7. 路由
-	router := httppkg.NewRouter(articleHandler, projectHandler, collectHandler, healthHandler)
+	router := httppkg.NewRouter(articleHandler, projectHandler, collectHandler, healthHandler, briefHandler)
 	engine := router.Setup()
 
-	// 8. 定时任务
-	scheduler := cronpkg.NewScheduler(collectSvc, nil)
+	// 8. 定时任务（简报服务可能为 nil，调度器内部会跳过）
+	scheduler := cronpkg.NewScheduler(collectSvc, briefSvc)
 	if err := scheduler.Start(cfg.CollectCronSpec, cfg.BriefCronSpec); err != nil {
 		return nil, fmt.Errorf("启动定时任务失败: %w", err)
 	}
