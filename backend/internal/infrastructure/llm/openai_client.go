@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"regexp"
 	"time"
 
 	domainLLM "github.com/Whynot-me/ai-tools/backend/internal/domain/llm"
@@ -52,8 +53,17 @@ type OpenAIClient struct {
 	httpClient *http.Client
 }
 
-// NewOpenAIClient builds a client. provider is the human-readable name used
-// to fill LLMResponse.Provider (e.g. "openai", "deepseek", "zhipu").
+// NewOpenAIClient builds an OpenAI-compatible HTTP client.
+//
+// Parameters:
+//   - baseURL: provider base URL (e.g. "https://api.openai.com")
+//   - apiKey: bearer token for the Authorization header
+//   - model: default model name when req.Model is empty
+//   - provider: human-readable provider identifier (e.g. "openai",
+//     "deepseek", "zhipu"). Stored on every LLMResponse.Provider so
+//     downstream logs / audit trails can attribute generations to the
+//     upstream provider without re-deriving it from baseURL.
+//   - timeout: per-request HTTP timeout
 func NewOpenAIClient(baseURL, apiKey, model, provider string, timeout time.Duration) *OpenAIClient {
 	return &OpenAIClient{
 		baseURL:  baseURL,
@@ -120,7 +130,7 @@ func (c *OpenAIClient) Chat(ctx context.Context, req *domainLLM.LLMRequest) (*do
 		if len(excerpt) > 256 {
 			excerpt = excerpt[:256] + "..."
 		}
-		return nil, fmt.Errorf("llm api error (status=%d): %s", resp.StatusCode, excerpt)
+		return nil, fmt.Errorf("llm api error (status=%d): %s", resp.StatusCode, redactSecrets(excerpt))
 	}
 
 	var apiResp chatCompletionResponse
@@ -137,4 +147,26 @@ func (c *OpenAIClient) Chat(ctx context.Context, req *domainLLM.LLMRequest) (*do
 		Provider:    c.provider,
 		TotalTokens: apiResp.Usage.TotalTokens,
 	}, nil
+}
+
+// secretPatterns matches credential-like substrings that must never appear
+// in error messages / log lines. Order matters: more specific patterns first
+// so the generic ones do not shadow the targeted ones.
+var secretPatterns = []*regexp.Regexp{
+	regexp.MustCompile(`(?i)Authorization\s*:\s*Bearer\s+\S+`),
+	regexp.MustCompile(`sk-[A-Za-z0-9]{20,}`),
+	regexp.MustCompile(`gsk_[A-Za-z0-9]{20,}`),
+	regexp.MustCompile(`"api_key"\s*:\s*"[^"]+"`),
+}
+
+// redactSecrets replaces any credential-like substring in s with a
+// placeholder. Used to scrub fallback error body excerpts so an operator
+// reading the error never sees raw API keys / bearer tokens.
+func redactSecrets(s string) string {
+	out := s
+	out = secretPatterns[0].ReplaceAllString(out, "Authorization: Bearer ***")
+	out = secretPatterns[1].ReplaceAllString(out, "sk-***")
+	out = secretPatterns[2].ReplaceAllString(out, "gsk_***")
+	out = secretPatterns[3].ReplaceAllString(out, `"api_key":"***"`)
+	return out
 }
