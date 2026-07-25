@@ -149,7 +149,7 @@ func (s *BriefService) runGeneration(ctx context.Context, date string, isManual 
 
 	// LLM 全部重试失败：已持久化 failed 状态，同时向调用方返回错误
 	if lastErr != nil {
-		return brief, fmt.Errorf("LLM 生成失败（已重试 %d 次）: %w", maxRetries+1, lastErr)
+		return brief, fmt.Errorf("LLM 生成失败（已经过 %d 次尝试）: %w", maxRetries+1, lastErr)
 	}
 
 	return brief, nil
@@ -197,6 +197,16 @@ func (s *BriefService) List(ctx context.Context, page, pageSize int) ([]*domainB
 	return s.briefRepo.List(ctx, page, pageSize)
 }
 
+// categoryOrder 定义 prompt 中类别的固定顺序，避免 map 迭代随机导致输出不稳定
+var categoryOrder = []struct {
+	Name   string
+	Source string
+}{
+	{"行业动态", "newsapi"},
+	{"社区热议", "hackernews"},
+	{"论文速递", "arxiv"},
+}
+
 // buildPrompt 构建 LLM prompt
 func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Project) string {
 	var b strings.Builder
@@ -204,28 +214,13 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 	b.WriteString("要求：按类别分类，语言为中文，总字数 500-800 字。\n")
 	b.WriteString("简报开头点明\"今日精选\"，结尾建议补充\"以上为今日精选\"。\n\n")
 
-	// 按类别分组
-	categories := map[string][]*domainContent.Article{
-		"行业动态": {},
-		"社区热议": {},
-		"论文速递": {},
-	}
-	for _, a := range articles {
-		switch a.Source {
-		case "newsapi":
-			categories["行业动态"] = append(categories["行业动态"], a)
-		case "hackernews":
-			categories["社区热议"] = append(categories["社区热议"], a)
-		case "arxiv":
-			categories["论文速递"] = append(categories["论文速递"], a)
-		}
-	}
-
-	for cat, items := range categories {
+	// 按固定顺序遍历类别，避免 map 迭代随机化
+	for _, cat := range categoryOrder {
+		items := filterArticlesBySource(articles, cat.Source)
 		if len(items) == 0 {
 			continue
 		}
-		b.WriteString(fmt.Sprintf("## %s\n", cat))
+		b.WriteString(fmt.Sprintf("## %s\n", cat.Name))
 		for _, item := range items {
 			summary := item.Summary
 			if len([]rune(summary)) > 150 {
@@ -250,4 +245,15 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 
 	b.WriteString("请输出纯净的 Markdown 格式，每类用 ## 标题分隔。")
 	return b.String()
+}
+
+// filterArticlesBySource 按 source 过滤文章，保持原始顺序
+func filterArticlesBySource(articles []*domainContent.Article, source string) []*domainContent.Article {
+	var out []*domainContent.Article
+	for _, a := range articles {
+		if a.Source == source {
+			out = append(out, a)
+		}
+	}
+	return out
 }
