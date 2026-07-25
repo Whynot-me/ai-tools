@@ -29,6 +29,7 @@ func AutoMigrate(db *gorm.DB) error {
 		&projectModel{},
 		&collectionRunModel{},
 		&sourceResultModel{},
+		&briefModel{},
 	)
 }
 

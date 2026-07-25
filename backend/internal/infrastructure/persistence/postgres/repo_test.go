@@ -137,7 +137,7 @@ func setupTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("NewDB failed: %v", err)
 	}
 
-	if err := db.AutoMigrate(&articleModel{}, &projectModel{}); err != nil {
+	if err := db.AutoMigrate(&articleModel{}, &projectModel{}, &briefModel{}); err != nil {
 		t.Fatalf("AutoMigrate failed: %v", err)
 	}
 
