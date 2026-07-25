@@ -4,11 +4,11 @@
   "mode": "compact",
   "canonical_spec": "openspec",
   "generated_by": "comet-handoff.sh",
-  "context_hash": "b7fb2b04b06ae74cd1653bbd92d2a4ff91f4a06215c155fc0ba587a9ea2ee2ac",
+  "context_hash": "5556f47bffbee0877c9d12dbc679eaa7394bfea0d51872fd60d7871c02ae1177",
   "files": [
     { "path": "openspec/changes/add-daily-brief/proposal.md", "sha256": "a61dea8327c7b209c0c0d3b3377105411ec559ac46343ff877f2b1a6ea20d1de" },
     { "path": "openspec/changes/add-daily-brief/design.md", "sha256": "e75a6aaa0075ca69505b2a2ad385bb6526c79f5a44710637bf6648e60eba6488" },
     { "path": "openspec/changes/add-daily-brief/tasks.md", "sha256": "a418ee99ad740fc96cb6bbd10c858816cc2ba777d3c16a4effd7e81f28ae7797" },
-    { "path": "openspec/changes/add-daily-brief/specs/daily-brief/spec.md", "sha256": "8037178f8b61c7fa7e5f6b918fb2ec0756724096b21788ec40b5b52a63da49f5" }
+    { "path": "openspec/changes/add-daily-brief/specs/daily-brief/spec.md", "sha256": "64cd3b913edee1cb1d7a12a9e1d2e4a70cea7a58c75ef53998b81be0bb5881c3" }
   ]
 }

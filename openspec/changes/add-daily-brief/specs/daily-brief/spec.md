@@ -28,7 +28,7 @@
 - **THEN** 系统视为正在生成，跳过本次触发
 
 ### Requirement: 分类与 top N 挑选规则
-系统 SHALL 按 4 类切分简报数据，每类取 top 10：行业动态（source=newsapi，published_at DESC）、社区热议（source=hackernews，published_at DESC）、论文速递（source=arxiv，published_at DESC）、项目亮点（projects，stars_today DESC）。某类当天无数据时该类在简报中省略。
+系统 SHALL 按 4 类切分简报数据，每类取 top 10 作为 LLM 输入：行业动态（source=newsapi，published_at DESC）、社区热议（source=hackernews，published_at DESC）、论文速递（source=arxiv，published_at DESC）、项目亮点（projects，stars_today DESC）。某类当天无数据时该类在简报中省略。简报定位为「今日精选」，top 10 之外的数据仍通过现有完整列表接口展示，不在简报中丢失。
 
 #### Scenario: 某类无数据时省略
 - **WHEN** 当天 arxiv 无采集数据
@@ -37,6 +37,10 @@
 #### Scenario: 项目按今日 Star 排序
 - **WHEN** 读取项目亮点类 top 10
 - **THEN** 按 stars_today 降序取前 10
+
+#### Scenario: top 10 之外数据仍可访问
+- **WHEN** 当天采集 50 条新闻但简报只基于 top 10 生成
+- **THEN** 简报为精选摘要，首页下方完整新闻列表仍展示全部 50 条，简报不替代完整列表
 
 ### Requirement: LLM 通用调用端口
 系统 SHALL 在 domain 层定义通用 `LLMPort` 接口，infrastructure 层提供 OpenAI-compatible HTTP 实现，通过 `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`/`LLM_TIMEOUT` 环境变量配置，供应商可在不改动 domain/application 的前提下替换。
@@ -117,7 +121,7 @@
 
 #### Scenario: 首页有当天简报
 - **WHEN** 用户访问首页且当天简报 status=succeeded
-- **THEN** 首页置顶展示简报卡片，下方仍展示原始新闻/项目列表
+- **THEN** 首页置顶展示简报卡片，卡片下方显示今日新闻/项目总数统计与「查看完整列表」入口，下方仍展示原始新闻/项目列表
 
 #### Scenario: 首页无当天简报
 - **WHEN** 用户访问首页且当天简报不存在或 failed

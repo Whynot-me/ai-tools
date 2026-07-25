@@ -3,7 +3,7 @@
 - Change: add-daily-brief
 - Phase: design
 - Mode: compact
-- Context hash: b7fb2b04b06ae74cd1653bbd92d2a4ff91f4a06215c155fc0ba587a9ea2ee2ac
+- Context hash: 5556f47bffbee0877c9d12dbc679eaa7394bfea0d51872fd60d7871c02ae1177
 
 Generated-by: comet-handoff.sh
 
@@ -220,8 +220,8 @@ Full source: openspec/changes/add-daily-brief/design.md
 ## openspec/changes/add-daily-brief/specs/daily-brief/spec.md
 
 - Source: openspec/changes/add-daily-brief/specs/daily-brief/spec.md
-- Lines: 1-100
-- SHA256: 8037178f8b61c7fa7e5f6b918fb2ec0756724096b21788ec40b5b52a63da49f5
+- Lines: 1-131
+- SHA256: 64cd3b913edee1cb1d7a12a9e1d2e4a70cea7a58c75ef53998b81be0bb5881c3
 
 [TRUNCATED]
 
@@ -239,12 +239,24 @@ Full source: openspec/changes/add-daily-brief/design.md
 - **WHEN** 简报 cron 触发但当天 articles 数为 0
 - **THEN** 系统跳过本次简报生成，不创建 generating 记录，等待下次触发
 
-#### Scenario: 简报已存在时定时任务跳过
+#### Scenario: 简报已 succeeded 时定时任务跳过
 - **WHEN** 简报 cron 触发但当天 status=succeeded 的 brief 已存在
 - **THEN** 系统跳过生成，不重复覆盖
 
+#### Scenario: 简报 failed 时定时任务重试覆盖
+- **WHEN** 简报 cron 触发且当天 brief 存在但 status=failed
+- **THEN** 系统重新生成并覆盖该 brief（自动补救，无需人工）
+
+#### Scenario: generating 孤儿被定时任务覆盖
+- **WHEN** 简报 cron 触发且当天 brief status=generating 但 updated_at 距今超过 10 分钟
+- **THEN** 系统视为上次生成崩溃的孤儿记录，重新生成并覆盖
+
+#### Scenario: generating 未超时时定时任务跳过
+- **WHEN** 简报 cron 触发且当天 brief status=generating 且 updated_at 距今不足 10 分钟
+- **THEN** 系统视为正在生成，跳过本次触发
+
 ### Requirement: 分类与 top N 挑选规则
-系统 SHALL 按 4 类切分简报数据，每类取 top 10：行业动态（source=newsapi，published_at DESC）、社区热议（source=hackernews，published_at DESC）、论文速递（source=arxiv，published_at DESC）、项目亮点（projects，stars_today DESC）。某类当天无数据时该类在简报中省略。
+系统 SHALL 按 4 类切分简报数据，每类取 top 10 作为 LLM 输入：行业动态（source=newsapi，published_at DESC）、社区热议（source=hackernews，published_at DESC）、论文速递（source=arxiv，published_at DESC）、项目亮点（projects，stars_today DESC）。某类当天无数据时该类在简报中省略。简报定位为「今日精选」，top 10 之外的数据仍通过现有完整列表接口展示，不在简报中丢失。
 
 #### Scenario: 某类无数据时省略
 - **WHEN** 当天 arxiv 无采集数据
@@ -253,6 +265,10 @@ Full source: openspec/changes/add-daily-brief/design.md
 #### Scenario: 项目按今日 Star 排序
 - **WHEN** 读取项目亮点类 top 10
 - **THEN** 按 stars_today 降序取前 10
+
+#### Scenario: top 10 之外数据仍可访问
+- **WHEN** 当天采集 50 条新闻但简报只基于 top 10 生成
+- **THEN** 简报为精选摘要，首页下方完整新闻列表仍展示全部 50 条，简报不替代完整列表
 
 ### Requirement: LLM 通用调用端口
 系统 SHALL 在 domain 层定义通用 `LLMPort` 接口，infrastructure 层提供 OpenAI-compatible HTTP 实现，通过 `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`/`LLM_TIMEOUT` 环境变量配置，供应商可在不改动 domain/application 的前提下替换。
@@ -290,22 +306,6 @@ Full source: openspec/changes/add-daily-brief/design.md
 #### Scenario: 查询简报历史列表
 - **WHEN** 调用 `GET /api/v1/briefs?page=1&page_size=20`
 - **THEN** 返回简报分页列表，按 date DESC 排序
-
-### Requirement: 手动重生成简报
-系统 SHALL 提供管理接口 `POST /api/v1/briefs/regenerate?date=`（Bearer Token 鉴权），按日期覆盖重新生成简报。
-
-#### Scenario: 手动重生成成功
-- **WHEN** 管理员调用 regenerate 接口且当天有采集数据
-- **THEN** 系统覆盖当天 brief，重新调 LLM 生成，返回新内容
-
-#### Scenario: 重生成时正在生成
-- **WHEN** 简报正在生成中（status=generating）时调用 regenerate
-- **THEN** 返回 409 Conflict（错误码 2001）
-
-### Requirement: 采集 cron 可配置
-系统 SHALL 将采集 cron spec 从写死 9:00 改为可配置项 `COLLECT_CRON_SPEC`（默认 `0 9 * * *`），与简报 cron `BRIEF_CRON_SPEC` 独立配置。
-
-#### Scenario: 修改采集时间
 ```
 
 Full source: openspec/changes/add-daily-brief/specs/daily-brief/spec.md
