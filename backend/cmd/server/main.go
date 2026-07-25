@@ -5,8 +5,8 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"strconv"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -71,19 +71,41 @@ func loadConfig() *shared.Config {
 	if v := os.Getenv("LISTEN_ADDR"); v != "" {
 		cfg.ListenAddr = v
 	}
-	if v := os.Getenv("CRON_SPEC"); v != "" {
-		cfg.CronSpec = v
+	if v := os.Getenv("COLLECT_CRON_SPEC"); v != "" {
+		cfg.CollectCronSpec = v
+	} else if v := os.Getenv("CRON_SPEC"); v != "" {
+		cfg.CollectCronSpec = v // 向后兼容：旧部署只设 CRON_SPEC 也能工作
+	}
+	if v := os.Getenv("BRIEF_CRON_SPEC"); v != "" {
+		cfg.BriefCronSpec = v
 	}
 	if v := os.Getenv("ADMIN_TOKEN"); v != "" {
 		cfg.AdminToken = v
 	}
-	if v := os.Getenv("NEWSAPI_KEY"); v != "" {
-
-	if v := os.Getenv("DATA_RETENTION_DAYS"); v != "" {
-		if d, err := strconv.Atoi(v); err == nil && d >= 0 {
-			cfg.DataRetentionDays = d
+	if v := os.Getenv("TIMEZONE"); v != "" {
+		cfg.Timezone = v
+	}
+	if v := os.Getenv("LLM_API_KEY"); v != "" {
+		cfg.LLMAPIKey = v
+	}
+	if v := os.Getenv("LLM_BASE_URL"); v != "" {
+		cfg.LLMBaseURL = v
+	}
+	if v := os.Getenv("LLM_MODEL"); v != "" {
+		cfg.LLMModel = v
+	}
+	if v := os.Getenv("LLM_TIMEOUT"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			cfg.LLMTimeout = d
 		}
 	}
+	if v := os.Getenv("NEWSAPI_KEY"); v != "" {
+
+		if v := os.Getenv("DATA_RETENTION_DAYS"); v != "" {
+			if d, err := strconv.Atoi(v); err == nil && d >= 0 {
+				cfg.DataRetentionDays = d
+			}
+		}
 		cfg.NewsAPIKey = v
 	}
 

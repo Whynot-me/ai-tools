@@ -89,11 +89,11 @@ func Initialize(cfg *shared.Config) (*App, error) {
 
 	// 8. 定时任务
 	scheduler := cronpkg.NewScheduler(collectSvc)
-	if err := scheduler.Start(cfg.CronSpec); err != nil {
+	if err := scheduler.Start(cfg.CollectCronSpec); err != nil {
 		return nil, fmt.Errorf("启动定时任务失败: %w", err)
 	}
 
-	log.Printf("[bootstrap] 应用初始化完成, listen=%s, cron=%s", cfg.ListenAddr, cfg.CronSpec)
+	log.Printf("[bootstrap] 应用初始化完成, listen=%s, cron=%s", cfg.ListenAddr, cfg.CollectCronSpec)
 	return &App{
 		DB:        db,
 		Cfg:       cfg,
