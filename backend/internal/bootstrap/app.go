@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	appCollection "github.com/Whynot-me/ai-tools/backend/internal/application/collection"
@@ -42,8 +43,13 @@ func Initialize(cfg *shared.Config) (*App, error) {
 	}
 
 	// 3. 仓储层
-	articleRepo := postgres.NewArticleRepo(db)
-	projectRepo := postgres.NewProjectRepo(db)
+	loc, err := time.LoadLocation(cfg.Timezone)
+	if err != nil {
+		log.Printf("[bootstrap] 无法加载时区 %q，回退到 UTC: %v", cfg.Timezone, err)
+		loc = time.UTC
+	}
+	articleRepo := postgres.NewArticleRepo(db, loc)
+	projectRepo := postgres.NewProjectRepo(db, loc)
 	runRepo := postgres.NewRunRepo(db)
 	txMgr := postgres.NewTransactionManager(db)
 

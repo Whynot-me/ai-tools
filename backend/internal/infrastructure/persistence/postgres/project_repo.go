@@ -11,11 +11,15 @@ import (
 )
 
 type projectRepo struct {
-	db *gorm.DB
+	db       *gorm.DB
+	location *time.Location
 }
 
-func NewProjectRepo(db *gorm.DB) domainContent.ProjectRepository {
-	return &projectRepo{db: db}
+func NewProjectRepo(db *gorm.DB, location *time.Location) domainContent.ProjectRepository {
+	if location == nil {
+		location = time.UTC
+	}
+	return &projectRepo{db: db, location: location}
 }
 
 func (r *projectRepo) FindByID(ctx context.Context, id int64) (*domainContent.Project, error) {
@@ -102,13 +106,32 @@ func (r *projectRepo) CountAll(ctx context.Context) (int64, error) {
 }
 
 func (r *projectRepo) CountCollectedToday(ctx context.Context) (int64, error) {
+	today := time.Now().In(r.location).Format("2006-01-02")
+	start, end := dateRange(today, r.location)
 	var count int64
 	err := ExtractDB(ctx, r.db).WithContext(ctx).Model(&projectModel{}).
-		Where("collected_at = CURRENT_DATE").Count(&count).Error
+		Where("collected_at >= ? AND collected_at < ?", start, end).Count(&count).Error
 	if err != nil {
 		return 0, fmt.Errorf("统计今日项目数失败: %w", err)
 	}
 	return count, nil
+}
+
+func (r *projectRepo) ListByDate(ctx context.Context, date string, limit int) ([]*domainContent.Project, error) {
+	start, end := dateRange(date, r.location)
+	query := ExtractDB(ctx, r.db).WithContext(ctx).Model(&projectModel{}).
+		Where("collected_at >= ? AND collected_at < ?", start, end)
+
+	var models []projectModel
+	if err := query.Order("stars_today DESC, stars DESC").Limit(limit).Find(&models).Error; err != nil {
+		return nil, fmt.Errorf("按日期查询项目失败: %w", err)
+	}
+
+	result := make([]*domainContent.Project, len(models))
+	for i := range models {
+		result[i] = models[i].toDomain()
+	}
+	return result, nil
 }
 
 func (r *projectRepo) DeleteOlderThan(ctx context.Context, cutoff time.Time) error {

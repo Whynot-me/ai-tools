@@ -12,11 +12,15 @@ import (
 
 // briefRepo 简报仓储实现
 type briefRepo struct {
-	db *gorm.DB
+	db       *gorm.DB
+	location *time.Location
 }
 
-func NewBriefRepo(db *gorm.DB) domainBrief.BriefRepository {
-	return &briefRepo{db: db}
+func NewBriefRepo(db *gorm.DB, location *time.Location) domainBrief.BriefRepository {
+	if location == nil {
+		location = time.UTC
+	}
+	return &briefRepo{db: db, location: location}
 }
 
 func (r *briefRepo) FindByDate(ctx context.Context, date string) (*domainBrief.Brief, error) {

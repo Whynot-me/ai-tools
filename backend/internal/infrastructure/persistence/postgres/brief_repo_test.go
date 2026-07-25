@@ -10,7 +10,7 @@ import (
 
 func TestBriefRepo_UpsertAndFindByDate(t *testing.T) {
 	db := setupTestDB(t)
-	repo := NewBriefRepo(db)
+	repo := NewBriefRepo(db, time.UTC)
 	ctx := context.Background()
 	date := "2026-07-25"
 
@@ -61,7 +61,7 @@ func TestBriefRepo_UpsertAndFindByDate(t *testing.T) {
 
 func TestBriefRepo_List(t *testing.T) {
 	db := setupTestDB(t)
-	repo := NewBriefRepo(db)
+	repo := NewBriefRepo(db, time.UTC)
 	ctx := context.Background()
 
 	for i := 0; i < 5; i++ {
