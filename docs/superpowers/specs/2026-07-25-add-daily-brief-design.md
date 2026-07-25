@@ -47,7 +47,7 @@ canonical_spec: openspec
 
 ### D1：新增 `domain/brief/` bounded context
 
-新建 `domain/brief/`，含 `Brief` 实体、`BriefRepository` 接口。**不定义 `BriefGenerator` 端口**——BriefService 直接依赖独立的 `domain/llm/LLMPort`，brief context 只承载 Brief 实体和仓储，职责更单一。
+新建 `domain/brief/`，含 `Brief` 实体、`BriefRepository` 接口、`BriefGenerator` 端口（brief 友好的端口：`Generate(ctx, prompt) (content, model, error)`，返回字符串内容与使用的模型名，便于上层语义聚焦）。`infrastructure/llm/` 提供 `LLMPort` 的 OpenAI-compatible HTTP 实现，并在 bootstrap 层加一个 `llmBriefGenerator` 适配器把 `LLMResponse` 转成 `BriefGenerator.Generate` 形态。
 
 理由：简报有独立生命周期（generating/succeeded/failed）和独立触发语义（定时 + 手动重生成），与 Article/Project 的「采集落库」语义不同。独立 context 为后续「订阅推送」留扩展点。
 
