@@ -7,9 +7,11 @@ import (
 )
 
 // briefModel GORM 简报模型
+// Date 在数据库层是 Postgres `date` 类型，Go 端使用 time.Time 以让驱动正确序列化；
+// domain 层 Brief.Date 仍是 YYYY-MM-DD 字符串，由 toDomain/toBriefModel 负责转换。
 type briefModel struct {
 	ID           int64      `gorm:"primaryKey;autoIncrement"`
-	Date         string     `gorm:"type:date;not null;uniqueIndex:uniq_briefs_date"`
+	Date         time.Time  `gorm:"type:date;not null;uniqueIndex:uniq_briefs_date"`
 	Content      string     `gorm:"type:text"`
 	Status       string     `gorm:"type:varchar(20);not null;default:generating"`
 	LLMProvider  string     `gorm:"type:varchar(50)"`
@@ -24,7 +26,7 @@ func (briefModel) TableName() string { return "briefs" }
 func (m *briefModel) toDomain() *domainBrief.Brief {
 	return &domainBrief.Brief{
 		ID:           m.ID,
-		Date:         m.Date,
+		Date:         m.Date.Format("2006-01-02"),
 		Content:      m.Content,
 		Status:       domainBrief.BriefStatus(m.Status),
 		LLMProvider:  m.LLMProvider,
@@ -36,9 +38,15 @@ func (m *briefModel) toDomain() *domainBrief.Brief {
 }
 
 func toBriefModel(b *domainBrief.Brief) *briefModel {
+	date, err := time.Parse("2006-01-02", b.Date)
+	if err != nil {
+		// Domain 提供了非法日期字符串时，回退为 UTC 当天，避免破坏写入。
+		// 严格的输入校验应在 application/service 层完成（参见 brief_test.go）。
+		date = time.Now().UTC()
+	}
 	return &briefModel{
 		ID:           b.ID,
-		Date:         b.Date,
+		Date:         date,
 		Content:      b.Content,
 		Status:       string(b.Status),
 		LLMProvider:  b.LLMProvider,

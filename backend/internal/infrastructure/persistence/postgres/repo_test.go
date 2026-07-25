@@ -327,5 +327,13 @@ func setupTestDB(t *testing.T) *gorm.DB {
 		t.Fatalf("AutoMigrate failed: %v", err)
 	}
 
+	// 每个测试启动前清空业务表，避免前一个 case（如 TestBriefRepo_UpsertAndFindByDate
+	// 写入 date=2026-07-25）残留数据污染后续 Test*_List 等统计敏感的断言。
+	for _, table := range []string{"briefs", "articles", "projects"} {
+		if err := db.Exec("TRUNCATE TABLE " + table).Error; err != nil {
+			t.Fatalf("truncate %s failed: %v", table, err)
+		}
+	}
+
 	return db
 }
