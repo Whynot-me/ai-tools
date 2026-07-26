@@ -85,7 +85,7 @@ base-ref: a4e7a28ea76276a49b1f766ae6f516dccfbb6f7c
 - Consumes: `domain/content.ArticleRepository`, `domain/content.ProjectRepository` (existing)
 - Produces: `domain/brief.Brief`, `domain/brief.BriefRepository`, `domain/brief.BriefGenerator`, `domain/llm.LLMPort`, `domain/llm.LLMRequest`, `domain/llm.LLMResponse`, `domain/llm.Message`
 
-- [ ] **Step 1: Create `domain/brief/errors.go` with error sentinels**
+- [x] **Step 1: Create `domain/brief/errors.go` with error sentinels**
 
 ```go
 package brief
@@ -100,7 +100,7 @@ var (
 )
 ```
 
-- [ ] **Step 2: Create `domain/brief/brief.go` — Brief entity + BriefRepository + BriefGenerator**
+- [x] **Step 2: Create `domain/brief/brief.go` — Brief entity + BriefRepository + BriefGenerator**
 
 ```go
 package brief
@@ -147,7 +147,7 @@ type BriefGenerator interface {
 }
 ```
 
-- [ ] **Step 3: Create `domain/llm/llm.go` — LLMPort interface + value objects**
+- [x] **Step 3: Create `domain/llm/llm.go` — LLMPort interface + value objects**
 
 ```go
 package llm
@@ -190,21 +190,21 @@ type LLMPort interface {
 }
 ```
 
-- [ ] **Step 4: Add `ListByDate` to `ArticleRepository` interface**
+- [x] **Step 4: Add `ListByDate` to `ArticleRepository` interface**
 
 In `backend/internal/domain/content/article.go`, add after `CountPublishedToday`:
 ```go
 ListByDate(ctx context.Context, source string, date string, limit int) ([]*Article, error)
 ```
 
-- [ ] **Step 5: Add `ListByDate` to `ProjectRepository` interface**
+- [x] **Step 5: Add `ListByDate` to `ProjectRepository` interface**
 
 In `backend/internal/domain/content/project.go`, add after `CountCollectedToday`:
 ```go
 ListByDate(ctx context.Context, date string, limit int) ([]*Project, error)
 ```
 
-- [ ] **Step 6: Commit all domain layer changes**
+- [x] **Step 6: Commit all domain layer changes**
 
 ```bash
 git add backend/internal/domain/brief/ backend/internal/domain/llm/ backend/internal/domain/content/
@@ -224,7 +224,7 @@ git commit -m "feat(brief): add domain layer — brief entity, llm port, ListByD
 - Consumes: none
 - Produces: `shared.Config` with new fields consumed by all later tasks
 
-- [ ] **Step 1: Add new fields to `shared.Config`**
+- [x] **Step 1: Add new fields to `shared.Config`**
 
 In `backend/internal/shared/config.go`, replace `CronSpec` field and add new fields:
 
@@ -251,7 +251,7 @@ type Config struct {
 }
 ```
 
-- [ ] **Step 2: Update `DefaultConfig` defaults**
+- [x] **Step 2: Update `DefaultConfig` defaults**
 
 ```go
 func DefaultConfig() *Config {
@@ -277,7 +277,7 @@ func DefaultConfig() *Config {
 }
 ```
 
-- [ ] **Step 3: Update `main.go` loadConfig to read new env vars**
+- [x] **Step 3: Update `main.go` loadConfig to read new env vars**
 
 In `backend/cmd/server/main.go`, replace `CRON_SPEC` loading and add new ones:
 
@@ -309,7 +309,7 @@ if v := os.Getenv("LLM_TIMEOUT"); v != "" {
 }
 ```
 
-- [ ] **Step 4: Update `.env.example` with new variables**
+- [x] **Step 4: Update `.env.example` with new variables**
 
 Write to `backend/.env.example`:
 ```bash
@@ -329,7 +329,7 @@ Write to `backend/.env.example`:
 # LLM_TIMEOUT=60s
 ```
 
-- [ ] **Step 5: Commit config changes**
+- [x] **Step 5: Commit config changes**
 
 ```bash
 git add backend/internal/shared/config.go backend/cmd/server/main.go backend/.env.example
@@ -348,7 +348,7 @@ git commit -m "feat(config): add brief cron, timezone, LLM config fields"
 - Consumes: `domain/llm.LLMPort`, `domain/llm.LLMRequest`, `domain/llm.LLMResponse`
 - Produces: concrete `*OpenAIClient` implementing `LLMPort`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 `backend/internal/infrastructure/llm/openai_client_test.go`:
 ```go
@@ -434,14 +434,14 @@ func TestOpenAIClient_Chat_NonOK(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 ```bash
 cd backend && go test ./internal/infrastructure/llm/ -v
 ```
 Expected: FAIL with "package .../llm is not in std" or similar (package doesn't exist yet).
 
-- [ ] **Step 3: Write `OpenAIClient` implementation**
+- [x] **Step 3: Write `OpenAIClient` implementation**
 
 `backend/internal/infrastructure/llm/openai_client.go`:
 ```go
@@ -578,14 +578,14 @@ func (c *OpenAIClient) Chat(ctx context.Context, req *domainLLM.LLMRequest) (*do
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 cd backend && go test ./internal/infrastructure/llm/ -v
 ```
 Expected: ALL PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/infrastructure/llm/
@@ -606,7 +606,7 @@ git commit -m "feat(llm): add OpenAI-compatible HTTP client implementing LLMPort
 - Consumes: `domain/brief.Brief`, `domain/brief.BriefRepository`
 - Produces: `briefModel` GORM model, concrete `*briefRepo` implementing `BriefRepository`
 
-- [ ] **Step 1: Create `briefModel` GORM model**
+- [x] **Step 1: Create `briefModel` GORM model**
 
 `backend/internal/infrastructure/persistence/postgres/brief_model.go`:
 ```go
@@ -659,7 +659,7 @@ func toBriefModel(b *domainBrief.Brief) *briefModel {
 }
 ```
 
-- [ ] **Step 2: Register `briefModel` in `AutoMigrate`**
+- [x] **Step 2: Register `briefModel` in `AutoMigrate`**
 
 In `backend/internal/infrastructure/persistence/postgres/db.go`, add `&briefModel{}` to the `AutoMigrate` call:
 ```go
@@ -674,7 +674,7 @@ func AutoMigrate(db *gorm.DB) error {
 }
 ```
 
-- [ ] **Step 3: Write the failing test for brief repo**
+- [x] **Step 3: Write the failing test for brief repo**
 
 `backend/internal/infrastructure/persistence/postgres/brief_repo_test.go`:
 ```go
@@ -765,14 +765,14 @@ func TestBriefRepo_List(t *testing.T) {
 }
 ```
 
-- [ ] **Step 4: Run test to verify it fails**
+- [x] **Step 4: Run test to verify it fails**
 
 ```bash
 cd backend && go test ./internal/infrastructure/persistence/postgres/ -run TestBriefRepo -v
 ```
 Expected: FAIL (repo not implemented yet)
 
-- [ ] **Step 5: Implement `briefRepo`**
+- [x] **Step 5: Implement `briefRepo`**
 
 `backend/internal/infrastructure/persistence/postgres/brief_repo.go`:
 ```go
@@ -860,14 +860,14 @@ func (r *briefRepo) UpdateStatus(ctx context.Context, b *domainBrief.Brief) erro
 }
 ```
 
-- [ ] **Step 6: Run tests to verify they pass**
+- [x] **Step 6: Run tests to verify they pass**
 
 ```bash
 cd backend && go test ./internal/infrastructure/persistence/postgres/ -run TestBriefRepo -v
 ```
 Expected: ALL PASS
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add backend/internal/infrastructure/persistence/postgres/brief_model.go backend/internal/infrastructure/persistence/postgres/brief_repo.go backend/internal/infrastructure/persistence/postgres/brief_repo_test.go backend/internal/infrastructure/persistence/postgres/db.go
@@ -886,7 +886,7 @@ git commit -m "feat(brief): add briefs table and BriefRepository GORM implementa
 - Consumes: `domain/content.ArticleRepository`, `domain/content.ProjectRepository` (with newly added `ListByDate`)
 - Produces: concrete implementations of `ListByDate`; fixed `CountPublishedToday`/`CountCollectedToday` using range queries
 
-- [ ] **Step 1: Add `ListByDate` to `articleRepo` and fix `CountPublishedToday`**
+- [x] **Step 1: Add `ListByDate` to `articleRepo` and fix `CountPublishedToday`**
 
 First, add a `location` field to `articleRepo` and accept it via constructor:
 
@@ -952,7 +952,7 @@ func dateRange(date string, loc *time.Location) (start, end time.Time) {
 }
 ```
 
-- [ ] **Step 2: Add `ListByDate` to `projectRepo` and fix `CountCollectedToday`**
+- [x] **Step 2: Add `ListByDate` to `projectRepo` and fix `CountCollectedToday`**
 
 Same constructor pattern for `projectRepo`:
 ```go
@@ -1004,7 +1004,7 @@ func (r *projectRepo) CountCollectedToday(ctx context.Context) (int64, error) {
 }
 ```
 
-- [ ] **Step 3: Update existing test setup to pass UTC location**
+- [x] **Step 3: Update existing test setup to pass UTC location**
 
 In `backend/internal/infrastructure/persistence/postgres/repo_test.go`, update the calls in `TestArticleRepo_DeleteOlderThan` and `TestProjectRepo_DeleteOlderThan` to pass `time.UTC`:
 ```go
@@ -1013,14 +1013,14 @@ repo := NewArticleRepo(db, time.UTC)
 repo := NewProjectRepo(db, time.UTC)
 ```
 
-- [ ] **Step 4: Run existing tests to verify no regressions**
+- [x] **Step 4: Run existing tests to verify no regressions**
 
 ```bash
 cd backend && go test ./internal/infrastructure/persistence/postgres/ -v
 ```
 Expected: ALL PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/infrastructure/persistence/postgres/article_repo.go backend/internal/infrastructure/persistence/postgres/project_repo.go backend/internal/infrastructure/persistence/postgres/repo_test.go
@@ -1039,7 +1039,7 @@ git commit -m "feat(repo): add ListByDate; fix CountToday timezone with range qu
 - Consumes: `domain/brief.BriefRepository`, `domain/content.ArticleRepository`, `domain/content.ProjectRepository`, `domain/llm.LLMPort` (via `domain/brief.BriefGenerator` adapter)
 - Produces: `*BriefService` with methods `GenerateDaily`, `Regenerate`, `GetToday`, `GetByDate`, `List`
 
-- [ ] **Step 1: Write the test first**
+- [x] **Step 1: Write the test first**
 
 `backend/internal/application/brief/brief_service_test.go`:
 ```go
@@ -1190,14 +1190,14 @@ func TestGetToday_Success(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 ```bash
 cd backend && go test ./internal/application/brief/ -v
 ```
 Expected: FAIL (package doesn't exist yet)
 
-- [ ] **Step 3: Write `BriefService` implementation**
+- [x] **Step 3: Write `BriefService` implementation**
 
 `backend/internal/application/brief/brief_service.go`:
 ```go
@@ -1447,14 +1447,14 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 }
 ```
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 ```bash
 cd backend && go test ./internal/application/brief/ -v
 ```
 Expected: ALL PASS
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/internal/application/brief/
@@ -1472,7 +1472,7 @@ git commit -m "feat(brief): add BriefService with generate/regenerate/list/get"
 - Consumes: `shared.Config` fields (`CollectCronSpec`, `BriefCronSpec`), `*BriefService`
 - Produces: refactored `Scheduler` supporting two jobs
 
-- [ ] **Step 1: Refactor `Scheduler` to support dual jobs**
+- [x] **Step 1: Refactor `Scheduler` to support dual jobs**
 
 `backend/internal/infrastructure/cron/scheduler.go`:
 ```go
@@ -1563,14 +1563,14 @@ func (s *Scheduler) IsRunning() bool {
 }
 ```
 
-- [ ] **Step 2: Build to verify compilation**
+- [x] **Step 2: Build to verify compilation**
 
 ```bash
 cd backend && go build ./...
 ```
 Expected: PASS
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add backend/internal/infrastructure/cron/scheduler.go
@@ -1591,7 +1591,7 @@ git commit -m "refactor(cron): support dual cron jobs for collect and brief"
 - Consumes: `*BriefService`
 - Produces: `*BriefHandler`, routes registered in Gin
 
-- [ ] **Step 1: Add `CodeBriefInProgress` to errors.go**
+- [x] **Step 1: Add `CodeBriefInProgress` to errors.go**
 
 ```go
 const (
@@ -1600,7 +1600,7 @@ const (
 )
 ```
 
-- [ ] **Step 2: Create `BriefHandler`**
+- [x] **Step 2: Create `BriefHandler`**
 
 `backend/internal/interfaces/http/handler/brief.go`:
 ```go
@@ -1732,7 +1732,7 @@ func (h *BriefHandler) Regenerate(c *gin.Context) {
 }
 ```
 
-- [ ] **Step 3: Update router to register brief routes**
+- [x] **Step 3: Update router to register brief routes**
 
 In `backend/internal/interfaces/http/router.go`, add `brief *handler.BriefHandler` field to `Router` struct, update `NewRouter` signature, and add routes:
 
@@ -1780,7 +1780,7 @@ admin.Use(middleware.AdminAuth())
 }
 ```
 
-- [ ] **Step 4: Update health handler to expose brief status**
+- [x] **Step 4: Update health handler to expose brief status**
 
 In `backend/internal/interfaces/http/handler/health.go`, modify `Ready` to accept a `enabled bool` parameter, or add optional field:
 
@@ -1805,14 +1805,14 @@ c.JSON(http.StatusOK, gin.H{
 })
 ```
 
-- [ ] **Step 5: Compile to verify**
+- [x] **Step 5: Compile to verify**
 
 ```bash
 cd backend && go build ./...
 ```
 Expected: PASS
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add backend/internal/interfaces/http/handler/brief.go backend/internal/interfaces/http/router.go backend/internal/interfaces/http/handler/health.go backend/internal/shared/errors.go
@@ -1829,7 +1829,7 @@ git commit -m "feat(api): add brief HTTP handlers and routes"
 **Interfaces:**
 - Consumes: all previously built components
 
-- [ ] **Step 1: Update `app.go` to wire new dependencies**
+- [x] **Step 1: Update `app.go` to wire new dependencies**
 
 ```go
 package bootstrap
@@ -1976,14 +1976,14 @@ func (g *llmBriefGenerator) Generate(ctx context.Context, prompt string) (string
 }
 ```
 
-- [ ] **Step 2: Build to verify**
+- [x] **Step 2: Build to verify**
 
 ```bash
 cd backend && go build ./...
 ```
 Expected: PASS
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add backend/internal/bootstrap/app.go
@@ -2003,7 +2003,7 @@ git commit -m "feat(bootstrap): wire LLM, BriefService, and second cron job"
 **Interfaces:**
 - Produces: `Brief` type, `useBrief` composable, brief mock data
 
-- [ ] **Step 1: Add `Brief` type to `types/index.ts`**
+- [x] **Step 1: Add `Brief` type to `types/index.ts`**
 
 ```typescript
 export interface Brief {
@@ -2019,7 +2019,7 @@ export interface Brief {
 }
 ```
 
-- [ ] **Step 2: Add brief mock data to `useMockData.ts`**
+- [x] **Step 2: Add brief mock data to `useMockData.ts`**
 
 ```typescript
 export const mockBriefs: Brief[] = [
@@ -2066,7 +2066,7 @@ export const mockBriefs: Brief[] = [
 ]
 ```
 
-- [ ] **Step 3: Create `useBrief.ts` composable**
+- [x] **Step 3: Create `useBrief.ts` composable**
 
 ```typescript
 import type { ApiResponse, Brief } from '~/types'
@@ -2122,7 +2122,7 @@ export function useBrief() {
 }
 ```
 
-- [ ] **Step 4: Import `Brief` type and add compose export**
+- [x] **Step 4: Import `Brief` type and add compose export**
 
 Update `useApi.ts` to also export `useBrief`:
 
@@ -2142,7 +2142,7 @@ export function useApi() {
 
 The `useBrief` composable is standalone (not part of `useApi`), so no changes needed to `useApi.ts`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/types/index.ts frontend/composables/useBrief.ts frontend/composables/useMockData.ts
@@ -2157,7 +2157,7 @@ git commit -m "feat(frontend): add Brief type, useBrief composable, and mock dat
 - Create: `frontend/components/BriefCard.vue`
 - Modify: `frontend/pages/index.vue`
 
-- [ ] **Step 1: Create `BriefCard.vue`**
+- [x] **Step 1: Create `BriefCard.vue`**
 
 ```vue
 <template>
@@ -2236,7 +2236,7 @@ const renderedContent = computed(() => {
 </script>
 ```
 
-- [ ] **Step 2: Add BriefCard to `index.vue`**
+- [x] **Step 2: Add BriefCard to `index.vue`**
 
 In `pages/index.vue`, add `<BriefCard :stats="stats ?? null" />` at the top of the template, before the stats section:
 
@@ -2251,13 +2251,13 @@ In `pages/index.vue`, add `<BriefCard :stats="stats ?? null" />` at the top of t
       ...
 ```
 
-- [ ] **Step 3: Install `marked` dependency**
+- [x] **Step 3: Install `marked` dependency**
 
 ```bash
 cd frontend && pnpm add marked
 ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/components/BriefCard.vue frontend/pages/index.vue frontend/package.json frontend/pnpm-lock.yaml
@@ -2273,7 +2273,7 @@ git commit -m "feat(frontend): add BriefCard component on homepage"
 - Create: `frontend/pages/briefs/[date].vue`
 - Modify: `frontend/components/AppHeader.vue`
 
-- [ ] **Step 1: Create `briefs/index.vue` — history list**
+- [x] **Step 1: Create `briefs/index.vue` — history list**
 
 ```vue
 <template>
@@ -2362,7 +2362,7 @@ function stripMarkdown(md: string): string {
 </script>
 ```
 
-- [ ] **Step 2: Create `briefs/[date].vue` — detail page**
+- [x] **Step 2: Create `briefs/[date].vue` — detail page**
 
 ```vue
 <template>
@@ -2430,7 +2430,7 @@ const renderedContent = computed(() => {
 </script>
 ```
 
-- [ ] **Step 3: Add "每日简报" to AppHeader navigation**
+- [x] **Step 3: Add "每日简报" to AppHeader navigation**
 
 In `frontend/components/AppHeader.vue`, add to `navItems`:
 ```typescript
@@ -2442,14 +2442,14 @@ const navItems = [
 ]
 ```
 
-- [ ] **Step 4: Build frontend to verify**
+- [x] **Step 4: Build frontend to verify**
 
 ```bash
 cd frontend && npx nuxi build 2>&1 | tail -20
 ```
 Expected: no errors
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add frontend/pages/briefs/ frontend/components/AppHeader.vue
@@ -2463,35 +2463,35 @@ git commit -m "feat(frontend): add brief list and detail pages, update nav"
 **Files:**
 - No new files — run verification commands
 
-- [ ] **Step 1: Run Go vet and build**
+- [x] **Step 1: Run Go vet and build**
 
 ```bash
 cd backend && go vet ./... && go build ./...
 ```
 Expected: PASS (exit 0)
 
-- [ ] **Step 2: Run all Go unit tests**
+- [x] **Step 2: Run all Go unit tests**
 
 ```bash
 cd backend && go test ./... -v 2>&1 | tail -30
 ```
 Expected: ALL PASS
 
-- [ ] **Step 3: Verify frontend builds**
+- [x] **Step 3: Verify frontend builds**
 
 ```bash
 cd frontend && npx nuxi build 2>&1 | tail -20
 ```
 Expected: Build succeeds
 
-- [ ] **Step 4: Review all changes for completeness**
+- [x] **Step 4: Review all changes for completeness**
 
 ```bash
 git status --short
 ```
 Expected: all planned files modified/created, no unexpected changes
 
-- [ ] **Step 5: Create final commit if any fixups were needed**
+- [x] **Step 5: Create final commit if any fixups were needed**
 
 ```bash
 git add -A
