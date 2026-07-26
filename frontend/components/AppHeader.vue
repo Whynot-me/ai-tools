@@ -24,10 +24,13 @@
 </template>
 
 <script setup lang="ts">
+import { useRoute } from 'nuxt/app'
+
 const route = useRoute()
 
 const navItems = [
   { path: '/', label: '首页' },
+  { path: '/briefs', label: '每日简报' },
   { path: '/news', label: '新闻' },
   { path: '/projects', label: '项目' },
 ]
