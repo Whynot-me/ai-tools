@@ -121,19 +121,19 @@ export const mockBriefs: Brief[] = [
     date: new Date().toISOString().split('T')[0],
     content: `## 行业动态
 
-- **OpenAI 发布 GPT-5，推理能力大幅提升**: OpenAI 最新一代大语言模型 GPT-5 正式发布，在多项基准测试中取得突破性进展，推理能力较 GPT-4 提升 40%...
+1. [OpenAI 发布 GPT-5，推理能力大幅提升](https://openai.com/blog/gpt-5): OpenAI 最新一代大语言模型 GPT-5 正式发布，在多项基准测试中取得突破性进展，推理能力较 GPT-4 提升 40%...
 
 ## 社区热议
 
-- **AI 自主代理实验平台 AutoGPT 引发热议**: 开发者社区对 AI 自主代理的热度持续升温...
+1. [AI 自主代理实验平台 AutoGPT 引发热议](https://news.ycombinator.com/item?id=123): 开发者社区对 AI 自主代理的热度持续升温...
 
 ## 论文速递
 
-- **MIT 研究团队开发出新型神经网络架构**: 新架构在 ImageNet 上达到 90.2% 的准确率，同时计算量减少 90%...
+1. [MIT 研究团队开发出新型神经网络架构](https://arxiv.org/abs/1234.56789): 新架构在 ImageNet 上达到 90.2% 的准确率，同时计算量减少 90%...
 
 ## 项目亮点
 
-- **langchain-ai/langchain (⭐50000, 今日+120)**: 构建基于语言模型的应用程序的框架
+1. [langchain-ai/langchain](https://github.com/langchain-ai/langchain) (⭐50000, 今日+120): 构建基于语言模型的应用程序的框架
 
 > 以上为今日精选。今日共 42 条新闻，15 个项目。`,
     status: 'succeeded' as const,
@@ -147,7 +147,7 @@ export const mockBriefs: Brief[] = [
     date: '2026-07-24',
     content: `## 行业动态
 
-- **Google DeepMind 推出 AlphaFold 3**: 能够预测蛋白质与药物分子的相互作用...
+1. [Google DeepMind 推出 AlphaFold 3](https://deepmind.google/alphafold3): 能够预测蛋白质与药物分子的相互作用...
 
 > 以上为今日精选。`,
     status: 'succeeded' as const,
