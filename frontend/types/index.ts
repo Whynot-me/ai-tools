@@ -44,3 +44,15 @@ export interface ApiResponse<T> {
   message: string
   data: T
 }
+
+export interface Brief {
+  id: number
+  date: string
+  content: string
+  status: 'generating' | 'succeeded' | 'failed'
+  llm_provider?: string
+  error_message?: string
+  generated_at?: string
+  created_at: string
+  updated_at: string
+}

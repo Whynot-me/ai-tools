@@ -1,4 +1,4 @@
-import type { Article, Project, Stats } from '~/types'
+import type { Article, Brief, Project, Stats } from '~/types'
 
 export const mockArticles: Article[] = Array.from({ length: 30 }, (_, i) => ({
   id: i + 1,
@@ -114,3 +114,46 @@ export const mockStats: Stats = {
   failed_sources: [],
   disabled_sources: [],
 }
+
+export const mockBriefs: Brief[] = [
+  {
+    id: 1,
+    date: new Date().toISOString().split('T')[0],
+    content: `## 行业动态
+
+- **OpenAI 发布 GPT-5，推理能力大幅提升**: OpenAI 最新一代大语言模型 GPT-5 正式发布，在多项基准测试中取得突破性进展，推理能力较 GPT-4 提升 40%...
+
+## 社区热议
+
+- **AI 自主代理实验平台 AutoGPT 引发热议**: 开发者社区对 AI 自主代理的热度持续升温...
+
+## 论文速递
+
+- **MIT 研究团队开发出新型神经网络架构**: 新架构在 ImageNet 上达到 90.2% 的准确率，同时计算量减少 90%...
+
+## 项目亮点
+
+- **langchain-ai/langchain (⭐50000, 今日+120)**: 构建基于语言模型的应用程序的框架
+
+> 以上为今日精选。今日共 42 条新闻，15 个项目。`,
+    status: 'succeeded' as const,
+    llm_provider: 'gpt-4o-mini',
+    generated_at: new Date().toISOString(),
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 2,
+    date: '2026-07-24',
+    content: `## 行业动态
+
+- **Google DeepMind 推出 AlphaFold 3**: 能够预测蛋白质与药物分子的相互作用...
+
+> 以上为今日精选。`,
+    status: 'succeeded' as const,
+    llm_provider: 'gpt-4o-mini',
+    generated_at: '2026-07-24T09:35:00Z',
+    created_at: '2026-07-24T09:35:00Z',
+    updated_at: '2026-07-24T09:35:00Z',
+  },
+]
