@@ -55,6 +55,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { marked } from 'marked'
+import DOMPurify from 'isomorphic-dompurify'
 import { useAsyncData } from 'nuxt/app'
 import { useBrief } from '~/composables/useBrief'
 import type { Brief, Stats } from '~/types'
@@ -72,6 +73,10 @@ const briefData = computed<Brief | null>(() => briefResponse.value?.data ?? null
 
 const renderedContent = computed(() => {
   if (!briefData.value?.content) return ''
-  return marked(briefData.value.content, { breaks: true })
+  // LLM output is untrusted: render markdown then sanitize the resulting HTML
+  // to strip <script>, event handlers (onerror=...), and other XSS vectors
+  // before it reaches v-html.
+  const html = marked(briefData.value.content, { breaks: true }) as string
+  return DOMPurify.sanitize(html)
 })
 </script>

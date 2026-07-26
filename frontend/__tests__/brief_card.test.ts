@@ -163,4 +163,29 @@ describe('BriefCard component', () => {
     })
     expect(wrapper.text()).toContain('简报生成中')
   })
+
+  it('sanitizes malicious markdown/HTML before rendering via v-html', async () => {
+    const malicious = [
+      '## 正常标题',
+      '',
+      '<img src=x onerror="alert(1)">',
+      '',
+      '<script>alert(2)</script>',
+      '',
+      '[点我](javascript:alert(3))',
+    ].join('\n')
+    const wrapper = await mountBriefCard({
+      briefResponse: {
+        data: { ...mockBrief, status: 'succeeded', content: malicious },
+        enabled: true,
+      },
+    })
+    const html = wrapper.html()
+    // Legitimate markdown still renders...
+    expect(html).toContain('正常标题')
+    // ...but XSS vectors are stripped by DOMPurify.
+    expect(html).not.toContain('<script')
+    expect(html).not.toContain('onerror')
+    expect(html).not.toContain('javascript:')
+  })
 })

@@ -199,6 +199,23 @@ describe('brief detail page (/briefs/[date])', () => {
     const wrapper = await mountPage('~/pages/briefs/[date].vue')
     expect(wrapper.text()).toContain('该日期暂无简报')
   })
+
+  it('sanitizes malicious markdown/HTML before rendering via v-html', async () => {
+    mockState.routeParams = { date: '2026-07-26' }
+    const malicious = [
+      '## 行业动态',
+      '',
+      '<img src=x onerror="alert(1)">',
+      '',
+      '<script>alert(2)</script>',
+    ].join('\n')
+    mockState.detailResponse = { data: makeBrief({ content: malicious }), enabled: true }
+    const wrapper = await mountPage('~/pages/briefs/[date].vue')
+    const html = wrapper.html()
+    expect(html).toContain('行业动态')
+    expect(html).not.toContain('<script')
+    expect(html).not.toContain('onerror')
+  })
 })
 
 describe('AppHeader navigation', () => {
