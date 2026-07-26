@@ -257,6 +257,7 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 	var b strings.Builder
 	b.WriteString("请根据以下今日收集的 AI 相关内容，生成一份中文分类简报。\n")
 	b.WriteString("要求：按类别分类，语言为中文，总字数 500-800 字。\n")
+	b.WriteString("每条按「序号. [标题](原文链接) —— 摘要」格式输出。\n")
 	b.WriteString("简报开头点明\"今日精选\"，结尾建议补充\"以上为今日精选\"。\n\n")
 
 	// 按固定顺序遍历类别，避免 map 迭代随机化
@@ -266,29 +267,33 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 			continue
 		}
 		b.WriteString(fmt.Sprintf("## %s\n", cat.Name))
+		i := 0
 		for _, item := range items {
-			summary := item.Summary
-			if len([]rune(summary)) > 150 {
-				summary = string([]rune(summary)[:150]) + "..."
+				summary := item.Summary
+				if len([]rune(summary)) > 150 {
+					summary = string([]rune(summary)[:150]) + "..."
+				}
+				i++
+				b.WriteString(fmt.Sprintf("%d. [%s](%s) —— %s\n", i, item.Title, item.URL, summary))
 			}
-			b.WriteString(fmt.Sprintf("- %s: %s\n", item.Title, summary))
-		}
 		b.WriteString("\n")
 	}
 
 	if len(projects) > 0 {
 		b.WriteString("## 项目亮点\n")
+		i := 0
 		for _, p := range projects {
 			desc := p.Description
 			if len([]rune(desc)) > 150 {
 				desc = string([]rune(desc)[:150]) + "..."
 			}
-			b.WriteString(fmt.Sprintf("- %s (⭐%d, 今日+%d): %s\n", p.Name, p.Stars, p.StarsToday, desc))
+			i++
+			b.WriteString(fmt.Sprintf("%d. [%s](%s) (⭐%d, 今日+%d): %s\n", i, p.Name, p.URL, p.Stars, p.StarsToday, desc))
 		}
 		b.WriteString("\n")
 	}
 
-	b.WriteString("请输出纯净的 Markdown 格式，每类用 ## 标题分隔。")
+	b.WriteString("请输出纯净的 Markdown 格式，每类用 ## 标题分隔。每条保留序号和链接。")
 	return b.String()
 }
 
