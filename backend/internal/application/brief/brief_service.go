@@ -255,10 +255,12 @@ var categoryOrder = []struct {
 // buildPrompt 构建 LLM prompt
 func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Project) string {
 	var b strings.Builder
-	b.WriteString("请根据以下今日收集的 AI 相关内容，生成一份中文分类简报。\n")
-	b.WriteString("要求：按类别分类，语言为中文，总字数 500-800 字。\n")
-	b.WriteString("每条按「序号. [标题](原文链接) —— 摘要」格式输出。\n")
-	b.WriteString("简报开头点明\"今日精选\"，结尾建议补充\"以上为今日精选\"。\n\n")
+	b.WriteString("以下是一组格式化好的简报条目。请原样输出下方所有内容，不要做任何改写：\n")
+	b.WriteString("1. 不要修改任何标题、链接、序号或摘要文字\n")
+	b.WriteString("2. 不要添加评述、过渡句、总结或分类之外的任何文字\n")
+	b.WriteString("3. 不要合并或删除任何条目\n")
+	b.WriteString("4. 必须在开头加一行\"今日精选\"，末尾加一行\"以上为今日精选。\"\n")
+	b.WriteString("5. 总字数保持 500-800 字\n\n")
 
 	// 按固定顺序遍历类别，避免 map 迭代随机化
 	for _, cat := range categoryOrder {
@@ -293,7 +295,7 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 		b.WriteString("\n")
 	}
 
-	b.WriteString("请输出纯净的 Markdown 格式，每类用 ## 标题分隔。每条保留序号和链接。")
+	b.WriteString("请严格按上述格式原样输出，不要做任何修改或补充。")
 	return b.String()
 }
 
