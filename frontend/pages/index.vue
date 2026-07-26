@@ -1,5 +1,8 @@
 <template>
   <div class="mx-auto max-w-7xl px-4 py-8">
+    <!-- Daily Brief -->
+    <BriefCard :stats="stats ?? null" />
+
     <!-- Stats -->
     <div v-if="pending" class="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div v-for="i in 4" :key="i" class="h-24 animate-pulse rounded-xl bg-gray-100"></div>

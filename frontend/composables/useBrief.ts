@@ -1,3 +1,4 @@
+import { useRuntimeConfig, useFetch } from 'nuxt/app'
 import type { ApiResponse, Brief } from '~/types'
 import { mockBriefs } from './useMockData'
 

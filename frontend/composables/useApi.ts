@@ -1,3 +1,4 @@
+import { useRuntimeConfig, useFetch } from 'nuxt/app'
 import type { ApiResponse, Article, PaginatedData, Project, Stats } from '~/types'
 import { mockArticles, mockProjects, mockLanguages, mockStats } from './useMockData'
 
