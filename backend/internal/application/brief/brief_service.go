@@ -255,9 +255,9 @@ var categoryOrder = []struct {
 // buildPrompt 构建 LLM prompt
 func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Project) string {
 	var b strings.Builder
-	b.WriteString("以下是一组格式化好的简报条目。请原样输出下方所有内容，不要做任何改写：\n")
-	b.WriteString("1. 不要修改任何标题、链接、序号或摘要文字\n")
-	b.WriteString("2. 不要添加评述、过渡句、总结或分类之外的任何文字\n")
+	b.WriteString("以下是一组英文简报条目。请为每条内容撰写一句中文摘要，按以下要求生成中文简报：\n")
+	b.WriteString("1. 每条内容撰写一句简洁的中文摘要（约15-30字），概括核心要点\n")
+	b.WriteString("2. 保持编号和链接（[标题](url)）格式，摘要跟在链接之后\n")
 	b.WriteString("3. 不要合并或删除任何条目\n")
 	b.WriteString("4. 必须在开头加一行\"今日精选\"，末尾加一行\"以上为今日精选。\"\n")
 	b.WriteString("5. 总字数保持 500-800 字\n\n")
@@ -270,13 +270,9 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 		}
 		b.WriteString(fmt.Sprintf("## %s\n", cat.Name))
 		i := 0
-		for _, item := range items {
-				summary := item.Summary
-				if len([]rune(summary)) > 150 {
-					summary = string([]rune(summary)[:150]) + "..."
-				}
-				i++
-				b.WriteString(fmt.Sprintf("%d. [%s](%s) —— %s\n", i, item.Title, item.URL, summary))
+			for _, item := range items {
+			i++
+			b.WriteString(fmt.Sprintf("%d. [%s](%s)\n", i, item.Title, item.URL))
 			}
 		b.WriteString("\n")
 	}
@@ -295,7 +291,7 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 		b.WriteString("\n")
 	}
 
-	b.WriteString("请严格按上述格式原样输出，不要做任何修改或补充。")
+	b.WriteString("请严格按上述格式生成中文简报，每条内容撰写一句简洁的中文摘要。")
 	return b.String()
 }
 

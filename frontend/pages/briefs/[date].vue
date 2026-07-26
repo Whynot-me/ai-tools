@@ -69,6 +69,7 @@ const renderedContent = computed(() => {
   // LLM output is untrusted: sanitize the rendered markdown HTML before v-html
   // to strip <script>, event-handler attributes, and other XSS vectors.
   const html = marked(briefData.value.content, { breaks: true }) as string
-  return DOMPurify.sanitize(html)
+  // Open all links in a new tab — external content should not navigate away
+  return DOMPurify.sanitize(html).replace(/<a(?=\s)/gi, '<a target="_blank" rel="noopener noreferrer"')
 })
 </script>

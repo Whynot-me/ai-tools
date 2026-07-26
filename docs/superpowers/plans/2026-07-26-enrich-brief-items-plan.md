@@ -1,3 +1,7 @@
+---
+archived-with: 2026-07-26-enrich-brief-items
+status: final
+---
 # Enrich Brief Items 实施计划
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.

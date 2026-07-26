@@ -1,0 +1,13 @@
+{
+  "change": "enrich-brief-items",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "5804c9e13789ce98ef2cc4edc305f3ba8f06f5b85b71692240bd11dadba5bb25",
+  "files": [
+    { "path": "openspec/changes/enrich-brief-items/proposal.md", "sha256": "3c43e72678e1758b5ec0e30978f19862b8257da973e3b6a448f6a2b27375a41a" },
+    { "path": "openspec/changes/enrich-brief-items/design.md", "sha256": "6a79ea68ced93a262f362d26f4d9baf13c2cf6eba102d02b31d7181f07f8f116" },
+    { "path": "openspec/changes/enrich-brief-items/tasks.md", "sha256": "2402b0572c617867185bffb546359f64886996800e026815ca31d97bcdfaeb0d" }
+  ]
+}

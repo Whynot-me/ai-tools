@@ -28,7 +28,7 @@ type Config struct {
 func DefaultConfig() *Config {
 	return &Config{
 		DSN:               "host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable",
-		ListenAddr:        ":8080",
+		ListenAddr:        ":8088",
 		CollectCronSpec:   "0 9 * * *",
 		BriefCronSpec:     "30 9 * * *",
 		AdminToken:        "",

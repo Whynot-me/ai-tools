@@ -24,6 +24,11 @@ if [ -f "backend/.env" ]; then
     set +a
 fi
 
+# 从 .env 获取后端监听地址（默认 :8080）
+BACKEND_ADDR="http://localhost${LISTEN_ADDR:-:8080}"
+BACKEND_PORT="${LISTEN_ADDR#:}"
+BACKEND_PORT="${BACKEND_PORT:-8080}"
+
 # 清理函数
 cleanup() {
     echo -e "\n${YELLOW}正在关闭服务...${NC}"
@@ -59,29 +64,29 @@ cd "$SCRIPT_DIR"
 
 # 等待后端就绪
 for i in {1..20}; do
-    if curl -s http://localhost:8080/healthz > /dev/null 2>&1; then
+    if curl -s $BACKEND_ADDR/healthz > /dev/null 2>&1; then
         break
     fi
     sleep 1
 done
 
-if ! curl -s http://localhost:8080/healthz > /dev/null 2>&1; then
+if ! curl -s $BACKEND_ADDR/healthz > /dev/null 2>&1; then
     echo -e "    ${RED}✗ 后端启动失败，请查看 $PID_DIR/backend.log${NC}"
     exit 1
 fi
-echo -e "    ${GREEN}✓ 后端服务运行中 (:8080)${NC}"
+echo -e "    ${GREEN}✓ 后端服务运行中 (:$BACKEND_PORT)${NC}"
 
 # 检查简报是否启用（.env 中 LLM_API_KEY 非空时）
 BRIEF_STATUS="unknown"
 if command -v python3 &> /dev/null; then
-  BRIEF_STATUS=$(curl -s http://localhost:8080/ready 2>&1 | python3 -c "import sys,json; d=json.load(sys.stdin); print('enabled' if d.get('brief',{}).get('enabled') else 'disabled')" 2>/dev/null || echo "unknown")
+  BRIEF_STATUS=$(curl -s $BACKEND_ADDR/ready 2>&1 | python3 -c "import sys,json; d=json.load(sys.stdin); print('enabled' if d.get('brief',{}).get('enabled') else 'disabled')" 2>/dev/null || echo "unknown")
 fi
 echo -e "    ${GREEN}  brief: $BRIEF_STATUS${NC}"
 
 # 3. 前端
 echo -e "${BLUE}[3/3]${NC} 启动前端服务..."
 cd "$SCRIPT_DIR/frontend"
-NUXT_PUBLIC_USE_MOCK=false npx nuxt dev \
+NUXT_PUBLIC_USE_MOCK=false NUXT_PUBLIC_API_BASE="$BACKEND_ADDR" npx nuxt dev \
     > "$PID_DIR/frontend.log" 2>&1 &
 echo $! > "$PID_DIR/frontend.pid"
 cd "$SCRIPT_DIR"
@@ -108,7 +113,7 @@ echo -e "${GREEN}  AI Daily 全栈服务已启动${NC}"
 echo -e "${GREEN}═══════════════════════════════════════${NC}"
 echo ""
 echo -e "  ${BLUE}前端:${NC} http://localhost:$FRONTEND_PORT"
-echo -e "  ${BLUE}后端:${NC} http://localhost:8080"
+echo -e "  ${BLUE}后端:${NC} $BACKEND_ADDR"
 echo -e "  ${BLUE}日志:${NC}"
 echo "    后端: tail -f $PID_DIR/backend.log"
 echo "    前端: tail -f $PID_DIR/frontend.log"

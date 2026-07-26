@@ -77,6 +77,7 @@ const renderedContent = computed(() => {
   // to strip <script>, event handlers (onerror=...), and other XSS vectors
   // before it reaches v-html.
   const html = marked(briefData.value.content, { breaks: true }) as string
-  return DOMPurify.sanitize(html)
+  // Open all links in a new tab — external content should not navigate away
+  return DOMPurify.sanitize(html).replace(/<a(?=\s)/gi, '<a target="_blank" rel="noopener noreferrer"')
 })
 </script>
