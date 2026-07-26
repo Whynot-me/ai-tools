@@ -518,23 +518,38 @@ func TestLLMRetry_Delays(t *testing.T) {
 func TestBuildPrompt_FourCategories(t *testing.T) {
 	prompt := buildPrompt(
 		[]*domainContent.Article{
-			{Title: "n1", Source: "newsapi"},
-			{Title: "h1", Source: "hackernews"},
-			{Title: "a1", Source: "arxiv"},
+			{Title: "n1", Source: "newsapi", URL: "https://news.example.com/n1"},
+			{Title: "h1", Source: "hackernews", URL: "https://hn.example.com/h1"},
+			{Title: "a1", Source: "arxiv", URL: "https://arxiv.org/abs/1234.56789"},
 		},
-		[]*domainContent.Project{{Name: "p1", Stars: 100, StarsToday: 5}},
+		[]*domainContent.Project{
+			{Name: "owner/repo", Stars: 100, StarsToday: 5, URL: "https://github.com/owner/repo"},
+		},
 	)
 	for _, want := range []string{"## 行业动态", "## 社区热议", "## 论文速递", "## 项目亮点"} {
 		if !contains(prompt, want) {
 			t.Errorf("prompt missing %q", want)
 		}
 	}
+	// Verify new format: numbered items with markdown links
+	if !contains(prompt, "1. [n1](https://news.example.com/n1)") {
+		t.Error("expected numbered link format '1. [n1](url)' in prompt")
+	}
+	if !contains(prompt, "1. [h1](https://hn.example.com/h1)") {
+		t.Error("expected numbered link for hackernews")
+	}
+	if !contains(prompt, "1. [a1](https://arxiv.org/abs/1234.56789)") {
+		t.Error("expected numbered link for arxiv")
+	}
+	if !contains(prompt, "1. [owner/repo](https://github.com/owner/repo)") {
+		t.Error("expected numbered link for project")
+	}
 }
 
 func TestBuildPrompt_EmptyCategoryOmitted(t *testing.T) {
 	prompt := buildPrompt(
 		[]*domainContent.Article{
-			{Title: "n1", Source: "newsapi"},
+			{Title: "n1", Source: "newsapi", URL: "https://example.com/n1"},
 		},
 		nil,
 	)
@@ -556,7 +571,7 @@ func TestBuildPrompt_SummaryTruncated150Chars(t *testing.T) {
 	}
 	prompt := buildPrompt(
 		[]*domainContent.Article{
-			{Title: "long", Source: "newsapi", Summary: long},
+			{Title: "long", Source: "newsapi", URL: "https://arxiv.org/abs/1234", Summary: long},
 		},
 		nil,
 	)
@@ -571,11 +586,24 @@ func TestBuildPrompt_SummaryTruncated150Chars(t *testing.T) {
 
 func TestBuildPrompt_MentionsHighlights(t *testing.T) {
 	prompt := buildPrompt(
-		[]*domainContent.Article{{Title: "a", Source: "newsapi"}},
+		[]*domainContent.Article{{Title: "a", Source: "newsapi", URL: "https://example.com/a"}},
 		nil,
 	)
 	if !contains(prompt, "今日精选") {
 		t.Error("prompt should mention 今日精选")
+	}
+}
+
+func TestBuildPrompt_URLIncluded(t *testing.T) {
+	articles := []*domainContent.Article{
+		{Title: "test", Source: "newsapi", Summary: "summary", URL: "https://example.com/article"},
+	}
+	prompt := buildPrompt(articles, nil)
+	if !contains(prompt, "https://example.com/article") {
+		t.Error("expected article URL in prompt")
+	}
+	if !contains(prompt, "[test](https://example.com/article)") {
+		t.Error("expected markdown link [test](url) in prompt")
 	}
 }
 
