@@ -100,11 +100,11 @@ type newsAPIResponse struct {
 }
 
 type newsArticle struct {
-	Title       string         `json:"title"`
-	Description string         `json:"description"`
-	URL         string         `json:"url"`
-	PublishedAt string         `json:"publishedAt"`
-	Source      newsAPISource  `json:"source"`
+	Title       string        `json:"title"`
+	Description string        `json:"description"`
+	URL         string        `json:"url"`
+	PublishedAt string        `json:"publishedAt"`
+	Source      newsAPISource `json:"source"`
 }
 
 type newsAPISource struct {

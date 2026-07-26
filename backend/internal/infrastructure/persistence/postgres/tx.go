@@ -34,7 +34,9 @@ func ExtractDB(ctx context.Context, db *gorm.DB) *gorm.DB {
 }
 
 // Ensure TransactionManager implements the domain interface
-var _ interface{ Execute(context.Context, func(context.Context) error) error } = (*TransactionManager)(nil)
+var _ interface {
+	Execute(context.Context, func(context.Context) error) error
+} = (*TransactionManager)(nil)
 
 // 包装 error 确保使用方感知事务错误
 var _ = fmt.Sprintf

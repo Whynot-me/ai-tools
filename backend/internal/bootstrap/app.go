@@ -5,7 +5,6 @@ import (
 	"log"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	appBrief "github.com/Whynot-me/ai-tools/backend/internal/application/brief"
 	appCollection "github.com/Whynot-me/ai-tools/backend/internal/application/collection"
 	appContent "github.com/Whynot-me/ai-tools/backend/internal/application/content"
@@ -17,9 +16,10 @@ import (
 	cronpkg "github.com/Whynot-me/ai-tools/backend/internal/infrastructure/cron"
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/llm"
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/persistence/postgres"
-	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
 	httppkg "github.com/Whynot-me/ai-tools/backend/internal/interfaces/http"
+	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
@@ -83,6 +83,7 @@ func Initialize(cfg *shared.Config) (*App, error) {
 		txMgr,
 		disabledSrcs,
 		cfg.DataRetentionDays,
+		loc,
 	)
 
 	// 6. HTTP 处理器
@@ -108,7 +109,7 @@ func Initialize(cfg *shared.Config) (*App, error) {
 		briefSvc = appBrief.NewBriefService(articleRepo, projectRepo, briefRepo, gen)
 		briefEnabled = true
 	}
-	briefHandler = handler.NewBriefHandler(briefSvc)
+	briefHandler = handler.NewBriefHandler(briefSvc, loc)
 
 	healthHandler := handler.NewHealthHandler(db, briefEnabled)
 
@@ -117,7 +118,7 @@ func Initialize(cfg *shared.Config) (*App, error) {
 	engine := router.Setup()
 
 	// 8. 定时任务（简报服务可能为 nil，调度器内部会跳过）
-	scheduler := cronpkg.NewScheduler(collectSvc, briefSvc)
+	scheduler := cronpkg.NewScheduler(collectSvc, briefSvc, loc)
 	if err := scheduler.Start(cfg.CollectCronSpec, cfg.BriefCronSpec); err != nil {
 		return nil, fmt.Errorf("启动定时任务失败: %w", err)
 	}

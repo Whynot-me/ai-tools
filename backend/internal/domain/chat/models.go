@@ -27,14 +27,14 @@ type Citation struct {
 
 // LLMChatRequest LLM 调用请求
 type LLMChatRequest struct {
-	Model       string
-	Messages    []Message
-	Stream      bool
+	Model    string
+	Messages []Message
+	Stream   bool
 }
 
 // LLMChatResponse LLM 调用响应
 type LLMChatResponse struct {
-	Content string
+	Content   string
 	Citations []Citation
 }
 

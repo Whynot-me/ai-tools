@@ -5,10 +5,10 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/gin-gonic/gin"
 	appCollection "github.com/Whynot-me/ai-tools/backend/internal/application/collection"
 	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"github.com/gin-gonic/gin"
 )
 
 // CollectHandler 采集 HTTP 处理器

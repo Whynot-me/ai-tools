@@ -4,9 +4,11 @@ import (
 	"context"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	domainBrief "github.com/Whynot-me/ai-tools/backend/internal/domain/brief"
 	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	"gorm.io/gorm"
 )
@@ -311,11 +313,26 @@ func TestProjectRepo_CountCollectedToday_UsesLocation(t *testing.T) {
 	}
 }
 
+// setupTestDB opens a connection, migrates the schema, and TRUNCATEs the
+// business tables so each test starts from a clean slate.
+//
+// WARNING: this helper is DESTRUCTIVE — it TRUNCATEs the `briefs`, `articles`,
+// and `projects` tables. To avoid wiping a real/development database it refuses
+// to run unless the target is clearly a test database: the DSN's dbname must
+// contain "test", OR the operator must opt in with ALLOW_DESTRUCTIVE_DB_TESTS=1.
+// Point TEST_DSN at a dedicated test database (e.g. dbname=ainews_test) to run
+// these integration tests safely.
 func setupTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn := os.Getenv("TEST_DSN")
 	if dsn == "" {
 		dsn = "host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable"
+	}
+
+	if !destructiveDBAllowed(dsn) {
+		t.Skip("skipping destructive DB test: refusing to TRUNCATE a non-test database; " +
+			"point TEST_DSN at a *test* database (dbname contains \"test\") or set " +
+			"ALLOW_DESTRUCTIVE_DB_TESTS=1 to opt in")
 	}
 
 	db, err := NewDB(dsn)
@@ -336,4 +353,100 @@ func setupTestDB(t *testing.T) *gorm.DB {
 	}
 
 	return db
+}
+
+// destructiveDBAllowed reports whether setupTestDB may TRUNCATE the target DB.
+// It permits the operation only for an explicit test database or an explicit
+// opt-in, so an accidental `go test ./...` against a real DSN skips instead of
+// wiping data.
+func destructiveDBAllowed(dsn string) bool {
+	if os.Getenv("ALLOW_DESTRUCTIVE_DB_TESTS") == "1" {
+		return true
+	}
+	return strings.Contains(strings.ToLower(dbNameFromDSN(dsn)), "test")
+}
+
+// dbNameFromDSN extracts the dbname value from a key=value space-separated DSN.
+func dbNameFromDSN(dsn string) string {
+	for _, field := range strings.Fields(dsn) {
+		if strings.HasPrefix(field, "dbname=") {
+			return strings.TrimPrefix(field, "dbname=")
+		}
+	}
+	return ""
+}
+
+// --- Brief repository tests (Deferred A) ---
+
+// TestBriefRepo_FindByDate_NotFound verifies a missing date returns (nil, nil)
+// rather than an error, matching the repository contract.
+func TestBriefRepo_FindByDate_NotFound(t *testing.T) {
+	db := setupTestDB(t)
+	repo := NewBriefRepo(db, time.UTC)
+
+	got, err := repo.FindByDate(context.Background(), "2099-01-01")
+	if err != nil {
+		t.Fatalf("FindByDate(missing) returned error: %v", err)
+	}
+	if got != nil {
+		t.Errorf("FindByDate(missing) = %+v, want nil", got)
+	}
+}
+
+// TestBriefRepo_Upsert_Overwrite verifies that upserting twice for the same
+// date overwrites content/status/provider (ON CONFLICT (date) DO UPDATE) and
+// does not create a duplicate row.
+func TestBriefRepo_Upsert_Overwrite(t *testing.T) {
+	db := setupTestDB(t)
+	repo := NewBriefRepo(db, time.UTC)
+	ctx := context.Background()
+	date := "2026-07-25"
+
+	first := &domainBrief.Brief{
+		Date:        date,
+		Content:     "first content",
+		Status:      domainBrief.BriefStatusGenerating,
+		LLMProvider: "prov-a",
+	}
+	if err := repo.Upsert(ctx, first); err != nil {
+		t.Fatalf("first Upsert failed: %v", err)
+	}
+
+	now := time.Now()
+	second := &domainBrief.Brief{
+		Date:        date,
+		Content:     "second content",
+		Status:      domainBrief.BriefStatusSucceeded,
+		LLMProvider: "prov-b",
+		GeneratedAt: &now,
+	}
+	if err := repo.Upsert(ctx, second); err != nil {
+		t.Fatalf("second Upsert failed: %v", err)
+	}
+
+	got, err := repo.FindByDate(ctx, date)
+	if err != nil {
+		t.Fatalf("FindByDate failed: %v", err)
+	}
+	if got == nil {
+		t.Fatal("expected a brief after upsert, got nil")
+	}
+	if got.Content != "second content" {
+		t.Errorf("Content = %q, want overwritten %q", got.Content, "second content")
+	}
+	if got.Status != domainBrief.BriefStatusSucceeded {
+		t.Errorf("Status = %q, want %q", got.Status, domainBrief.BriefStatusSucceeded)
+	}
+	if got.LLMProvider != "prov-b" {
+		t.Errorf("LLMProvider = %q, want overwritten %q", got.LLMProvider, "prov-b")
+	}
+
+	// Exactly one row for this date (no duplicate insert).
+	var count int64
+	if err := db.Model(&briefModel{}).Where("date = ?", date).Count(&count).Error; err != nil {
+		t.Fatalf("count failed: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("row count for date = %d, want 1 (upsert must not duplicate)", count)
+	}
 }

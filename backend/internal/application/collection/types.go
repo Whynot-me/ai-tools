@@ -17,12 +17,12 @@ type Stats struct {
 
 // CollectionStatus 采集运行状态 DTO
 type CollectionStatus struct {
-	RunID       int64            `json:"run_id"`
-	Status      string           `json:"status"`
-	TriggerType string           `json:"trigger_type"`
-	StartedAt   time.Time        `json:"started_at"`
-	DurationMs  *int             `json:"duration_ms"`
-	Sources     []SourceStatus   `json:"sources"`
+	RunID       int64          `json:"run_id"`
+	Status      string         `json:"status"`
+	TriggerType string         `json:"trigger_type"`
+	StartedAt   time.Time      `json:"started_at"`
+	DurationMs  *int           `json:"duration_ms"`
+	Sources     []SourceStatus `json:"sources"`
 }
 
 // SourceStatus 各源采集状态 DTO

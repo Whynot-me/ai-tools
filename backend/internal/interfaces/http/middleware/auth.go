@@ -4,8 +4,8 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/gin-gonic/gin"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"github.com/gin-gonic/gin"
 )
 
 // AdminAuth Bearer Token 鉴权中间件

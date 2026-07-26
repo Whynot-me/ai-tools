@@ -7,8 +7,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
+	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 )
 
 // CollectService 采集应用服务
@@ -22,6 +22,7 @@ type CollectService struct {
 	txMgr             domainCollection.TransactionManager
 	disabledSrcs      []string
 	retentionDays     int
+	location          *time.Location
 }
 
 func NewCollectService(
@@ -33,7 +34,11 @@ func NewCollectService(
 	txMgr domainCollection.TransactionManager,
 	disabledSources []string,
 	retentionDays int,
+	location *time.Location,
 ) *CollectService {
+	if location == nil {
+		location = time.UTC
+	}
 	return &CollectService{
 		articleCollectors: articleCollectors,
 		projectCollectors: projectCollectors,
@@ -43,6 +48,7 @@ func NewCollectService(
 		txMgr:             txMgr,
 		disabledSrcs:      disabledSources,
 		retentionDays:     retentionDays,
+		location:          location,
 	}
 }
 
@@ -212,7 +218,9 @@ func (s *CollectService) runProjectCollector(ctx context.Context, runID int64, p
 
 	log.Printf("[collect] 采集成功 source=%s count=%d", name, len(collected))
 
-	today := time.Now().Truncate(24 * time.Hour)
+	// 以应用时区的当天零点作为采集日期，避免依赖容器本地时区 / UTC。
+	nowLoc := time.Now().In(s.location)
+	today := time.Date(nowLoc.Year(), nowLoc.Month(), nowLoc.Day(), 0, 0, 0, 0, s.location)
 	projects := make([]*domainContent.Project, len(collected))
 	for i, cp := range collected {
 		projects[i] = &domainContent.Project{

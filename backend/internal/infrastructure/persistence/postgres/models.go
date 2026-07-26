@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"time"
 
-	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	domainCollection "github.com/Whynot-me/ai-tools/backend/internal/domain/collection"
+	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	"gorm.io/gorm"
 )
 

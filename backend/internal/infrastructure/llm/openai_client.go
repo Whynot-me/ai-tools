@@ -123,7 +123,9 @@ func (c *OpenAIClient) Chat(ctx context.Context, req *domainLLM.LLMRequest) (*do
 	if resp.StatusCode != http.StatusOK {
 		var errResp errorResponse
 		if json.Unmarshal(respBody, &errResp) == nil && errResp.Error.Message != "" {
-			return nil, fmt.Errorf("llm api error (status=%d): %s", resp.StatusCode, errResp.Error.Message)
+			// Redact credentials: providers occasionally echo the offending
+			// request (headers / api_key) back inside error.message.
+			return nil, fmt.Errorf("llm api error (status=%d): %s", resp.StatusCode, redactSecrets(errResp.Error.Message))
 		}
 		// Fall back to a body excerpt so the operator can diagnose without re-running.
 		excerpt := string(respBody)

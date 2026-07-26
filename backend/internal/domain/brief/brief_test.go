@@ -55,11 +55,11 @@ func TestBrief_FieldRoundTrip(t *testing.T) {
 // stubBriefRepo satisfies BriefRepository. The compile-time assertion below
 // guarantees every documented method exists with the documented signature.
 type stubBriefRepo struct {
-	findByDateFn     func(ctx context.Context, date string) (*Brief, error)
-	findTodayFn      func(ctx context.Context, today string) (*Brief, error)
-	listFn           func(ctx context.Context, page, pageSize int) ([]*Brief, int64, error)
-	upsertFn         func(ctx context.Context, b *Brief) error
-	updateStatusFn   func(ctx context.Context, b *Brief) error
+	findByDateFn   func(ctx context.Context, date string) (*Brief, error)
+	findTodayFn    func(ctx context.Context, today string) (*Brief, error)
+	listFn         func(ctx context.Context, page, pageSize int) ([]*Brief, int64, error)
+	upsertFn       func(ctx context.Context, b *Brief) error
+	updateStatusFn func(ctx context.Context, b *Brief) error
 }
 
 func (s *stubBriefRepo) FindByDate(ctx context.Context, date string) (*Brief, error) {

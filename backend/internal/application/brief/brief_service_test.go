@@ -698,6 +698,134 @@ func TestGenerateDaily_FailedStatusPersisted(t *testing.T) {
 
 // --- helpers ---
 
+// errArticleRepo returns an error from ListByDate to exercise the
+// query-failure path. All other methods delegate to a base mock.
+type errArticleRepo struct {
+	*mockArticleRepo
+	err error
+}
+
+func (m *errArticleRepo) ListByDate(context.Context, string, string, int) ([]*domainContent.Article, error) {
+	return nil, m.err
+}
+
+// emptyArticleRepo returns no articles for any date/source.
+type emptyArticleRepo struct{ *mockArticleRepo }
+
+func (m *emptyArticleRepo) ListByDate(context.Context, string, string, int) ([]*domainContent.Article, error) {
+	return nil, nil
+}
+
+// emptyProjectRepo returns no projects for any date.
+type emptyProjectRepo struct{ *mockProjectRepo }
+
+func (m *emptyProjectRepo) ListByDate(context.Context, string, int) ([]*domainContent.Project, error) {
+	return nil, nil
+}
+
+// TestGenerateDaily_QueryError_FailsWholeBrief verifies that a category query
+// error aborts generation entirely and persists a failed brief, rather than
+// silently building a partial (and permanently-skipped) succeeded brief.
+func TestGenerateDaily_QueryError_FailsWholeBrief(t *testing.T) {
+	repo := newMockBriefRepo()
+	queryErr := errors.New("db connection lost")
+	svc := NewBriefService(
+		&errArticleRepo{mockArticleRepo: newMockArticleRepo(), err: queryErr},
+		newMockProjectRepo(),
+		repo,
+		&mockLLM{errs: []error{errors.New("LLM must not be called")}},
+	)
+
+	b, err := svc.GenerateDaily(context.Background(), "2026-07-25", false)
+	if err == nil {
+		t.Fatal("expected error when a category query fails")
+	}
+	if !errors.Is(err, queryErr) {
+		t.Errorf("expected wrapped queryErr, got %v", err)
+	}
+	if b == nil || b.Status != domainBrief.BriefStatusFailed {
+		t.Errorf("expected returned failed brief, got %+v", b)
+	}
+	// A failed brief must be persisted (failed is retryable, so no permanent skip).
+	stored, _ := repo.FindByDate(context.Background(), "2026-07-25")
+	if stored == nil || stored.Status != domainBrief.BriefStatusFailed {
+		t.Fatalf("expected persisted failed brief, got %+v", stored)
+	}
+	if stored.ErrorMessage == "" {
+		t.Error("expected non-empty error_message on failed brief")
+	}
+}
+
+// TestGenerateDaily_AllEmpty_ReturnsNoData verifies the "zero results skip"
+// path (all categories empty) is distinct from the "partial failure" path:
+// it returns ErrNoDataForDate and does NOT persist a failed brief.
+func TestGenerateDaily_AllEmpty_ReturnsNoData(t *testing.T) {
+	repo := newMockBriefRepo()
+	svc := NewBriefService(
+		&emptyArticleRepo{mockArticleRepo: newMockArticleRepo()},
+		&emptyProjectRepo{mockProjectRepo: newMockProjectRepo()},
+		repo,
+		&mockLLM{errs: []error{errors.New("LLM must not be called")}},
+	)
+
+	_, err := svc.GenerateDaily(context.Background(), "2026-07-25", false)
+	if !errors.Is(err, domainBrief.ErrNoDataForDate) {
+		t.Errorf("expected ErrNoDataForDate for all-empty data, got %v", err)
+	}
+	if stored, _ := repo.FindByDate(context.Background(), "2026-07-25"); stored != nil {
+		t.Errorf("no brief should be persisted on skip, got %+v", stored)
+	}
+}
+
+// TestHasDataForDate verifies the pre-flight data check used by Regenerate.
+func TestHasDataForDate(t *testing.T) {
+	withData := NewBriefService(newMockArticleRepo(), newMockProjectRepo(), newMockBriefRepo(), &mockLLM{})
+	ok, err := withData.HasDataForDate(context.Background(), "2026-07-25")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !ok {
+		t.Error("expected HasDataForDate=true when repos return data")
+	}
+
+	empty := NewBriefService(
+		&emptyArticleRepo{mockArticleRepo: newMockArticleRepo()},
+		&emptyProjectRepo{mockProjectRepo: newMockProjectRepo()},
+		newMockBriefRepo(), &mockLLM{},
+	)
+	ok, err = empty.HasDataForDate(context.Background(), "2026-07-25")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if ok {
+		t.Error("expected HasDataForDate=false when repos are empty")
+	}
+}
+
+// TestRegenerate_NoData_ReturnsErr verifies Regenerate refuses up-front (no
+// background goroutine, no 202) when the date has no collected data.
+func TestRegenerate_NoData_ReturnsErr(t *testing.T) {
+	llm := &mockLLM{errs: []error{errors.New("LLM must not be called")}}
+	svc := NewBriefService(
+		&emptyArticleRepo{mockArticleRepo: newMockArticleRepo()},
+		&emptyProjectRepo{mockProjectRepo: newMockProjectRepo()},
+		newMockBriefRepo(), llm,
+	)
+
+	_, err := svc.Regenerate(context.Background(), "2099-01-01")
+	if !errors.Is(err, domainBrief.ErrNoDataForDate) {
+		t.Errorf("expected ErrNoDataForDate, got %v", err)
+	}
+	// Give any (erroneously-spawned) goroutine a chance to run.
+	time.Sleep(20 * time.Millisecond)
+	llm.mu.Lock()
+	calls := llm.calls
+	llm.mu.Unlock()
+	if calls != 0 {
+		t.Errorf("LLM must not be called on no-data regenerate, got %d calls", calls)
+	}
+}
+
 func contains(haystack, needle string) bool {
 	for i := 0; i+len(needle) <= len(haystack); i++ {
 		if haystack[i:i+len(needle)] == needle {

@@ -78,24 +78,24 @@ func (s *BriefService) runGeneration(ctx context.Context, date string, isManual 
 		}
 	}
 
-	// 读取 4 类 top 10
+	// 读取 4 类 top 10。任一类查询出错都视为整体失败：宁可让本次生成失败并可重试，
+	// 也不能用残缺数据生成一份 succeeded 简报落库——那会让后续定时任务永久跳过（succeeded 不重试）。
 	var articles []*domainContent.Article
 	for _, source := range []string{"newsapi", "hackernews", "arxiv"} {
 		items, err := s.articleRepo.ListByDate(ctx, source, date, 10)
 		if err != nil {
-			log.Printf("[brief] 读取文章失败 source=%s: %v", source, err)
-			continue
+			return s.persistFailure(ctx, date, fmt.Errorf("读取文章失败 source=%s: %w", source, err))
 		}
 		articles = append(articles, items...)
 	}
 
 	projects, err := s.projectRepo.ListByDate(ctx, date, 10)
 	if err != nil {
-		log.Printf("[brief] 读取项目失败: %v", err)
-		projects = nil
+		return s.persistFailure(ctx, date, fmt.Errorf("读取项目失败: %w", err))
 	}
 
-	// 检查是否全空
+	// 检查是否全空：4 类都是零结果（且无查询错误）才算"无数据可跳过"，
+	// 与上面的"部分查询失败"严格区分。
 	if len(articles) == 0 && len(projects) == 0 {
 		return nil, domainBrief.ErrNoDataForDate
 	}
@@ -155,6 +155,41 @@ func (s *BriefService) runGeneration(ctx context.Context, date string, isManual 
 	return brief, nil
 }
 
+// persistFailure 将失败原因持久化为 failed 状态的简报并回传原始错误。
+// failed 状态可被后续定时任务/重生成覆盖重试，因此不会造成永久跳过。
+func (s *BriefService) persistFailure(ctx context.Context, date string, cause error) (*domainBrief.Brief, error) {
+	now := time.Now()
+	brief := &domainBrief.Brief{
+		Date:         date,
+		Status:       domainBrief.BriefStatusFailed,
+		ErrorMessage: cause.Error(),
+		GeneratedAt:  &now,
+	}
+	if err := s.briefRepo.Upsert(ctx, brief); err != nil {
+		return nil, fmt.Errorf("写入失败状态失败: %w (原始错误: %v)", err, cause)
+	}
+	return brief, cause
+}
+
+// HasDataForDate 判断指定日期是否存在可用于生成简报的采集数据（文章或项目）。
+// 用于在接单前快速校验，避免"先返回 202、后台再发现无数据"的语义割裂。
+func (s *BriefService) HasDataForDate(ctx context.Context, date string) (bool, error) {
+	for _, source := range []string{"newsapi", "hackernews", "arxiv"} {
+		items, err := s.articleRepo.ListByDate(ctx, source, date, 1)
+		if err != nil {
+			return false, fmt.Errorf("检查文章数据失败 source=%s: %w", source, err)
+		}
+		if len(items) > 0 {
+			return true, nil
+		}
+	}
+	projects, err := s.projectRepo.ListByDate(ctx, date, 1)
+	if err != nil {
+		return false, fmt.Errorf("检查项目数据失败: %w", err)
+	}
+	return len(projects) > 0, nil
+}
+
 // Regenerate 手动重生成简报（异步）
 // 返回当前状态，后台 goroutine 执行实际生成
 func (s *BriefService) Regenerate(ctx context.Context, date string) (*domainBrief.Brief, error) {
@@ -166,6 +201,16 @@ func (s *BriefService) Regenerate(ctx context.Context, date string) (*domainBrie
 		if time.Since(existing.UpdatedAt) <= orphanLimit {
 			return nil, domainBrief.ErrBriefInProgress
 		}
+	}
+
+	// 接单前校验当天是否有采集数据：无数据立即返回，调用方映射为 400/1001，
+	// 而不是先返回 202 再让后台 goroutine 静默失败。
+	hasData, err := s.HasDataForDate(ctx, date)
+	if err != nil {
+		return nil, err
+	}
+	if !hasData {
+		return nil, domainBrief.ErrNoDataForDate
 	}
 
 	if !atomic.CompareAndSwapInt32(&s.generating, 0, 1) {

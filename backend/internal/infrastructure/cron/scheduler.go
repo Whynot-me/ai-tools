@@ -16,17 +16,24 @@ type Scheduler struct {
 	collectSvc  *collection.CollectService
 	briefSvc    *appBrief.BriefService
 	cron        *cron.Cron
+	location    *time.Location
 	collectSpec string
 	briefSpec   string
 	mu          sync.Mutex
 	running     bool
 }
 
-func NewScheduler(collectSvc *collection.CollectService, briefSvc *appBrief.BriefService) *Scheduler {
+// NewScheduler 构造调度器。location 决定 cron 表达式的解释时区，并用于计算简报的"今天"。
+// 传 nil 时回退到 UTC，与 D7 spec 的 TIMEZONE 语义保持一致。
+func NewScheduler(collectSvc *collection.CollectService, briefSvc *appBrief.BriefService, location *time.Location) *Scheduler {
+	if location == nil {
+		location = time.UTC
+	}
 	return &Scheduler{
 		collectSvc: collectSvc,
 		briefSvc:   briefSvc,
-		cron:       cron.New(cron.WithSeconds()),
+		location:   location,
+		cron:       cron.New(cron.WithSeconds(), cron.WithLocation(location)),
 	}
 }
 
@@ -54,7 +61,7 @@ func (s *Scheduler) Start(collectSpec, briefSpec string) error {
 	if s.briefSvc != nil && briefSpec != "" {
 		briefSixField := "0 " + briefSpec
 		if _, err := s.cron.AddFunc(briefSixField, func() {
-			today := time.Now().Format("2006-01-02")
+			today := time.Now().In(s.location).Format("2006-01-02")
 			log.Printf("[cron] 触发定时简报生成 date=%s", today)
 			if _, err := s.briefSvc.GenerateDaily(context.Background(), today, false); err != nil {
 				log.Printf("[cron] 定时简报生成失败: %v", err)

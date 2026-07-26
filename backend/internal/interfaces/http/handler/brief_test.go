@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	appBrief "github.com/Whynot-me/ai-tools/backend/internal/application/brief"
 	domainBrief "github.com/Whynot-me/ai-tools/backend/internal/domain/brief"
 	domainContent "github.com/Whynot-me/ai-tools/backend/internal/domain/content"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"github.com/gin-gonic/gin"
 )
 
 // ---------------------------------------------------------------------------
@@ -98,12 +98,17 @@ func (m *mockArticleRepo) FindByID(_ context.Context, _ int64) (*domainContent.A
 func (m *mockArticleRepo) List(_ context.Context, _ int, _ int, _ string) ([]*domainContent.Article, int64, error) {
 	return nil, 0, nil
 }
-func (m *mockArticleRepo) BatchUpsert(_ context.Context, _ []*domainContent.Article) error { return nil }
-func (m *mockArticleRepo) IsEmpty(_ context.Context) (bool, error)                         { return true, nil }
-func (m *mockArticleRepo) CountAll(_ context.Context) (int64, error)                       { return 0, nil }
-func (m *mockArticleRepo) CountPublishedToday(_ context.Context) (int64, error)            { return 0, nil }
+func (m *mockArticleRepo) BatchUpsert(_ context.Context, _ []*domainContent.Article) error {
+	return nil
+}
+func (m *mockArticleRepo) IsEmpty(_ context.Context) (bool, error)              { return true, nil }
+func (m *mockArticleRepo) CountAll(_ context.Context) (int64, error)            { return 0, nil }
+func (m *mockArticleRepo) CountPublishedToday(_ context.Context) (int64, error) { return 0, nil }
 func (m *mockArticleRepo) ListByDate(_ context.Context, _, _ string, _ int) ([]*domainContent.Article, error) {
-	return nil, nil
+	// Return one article by default so BriefService.HasDataForDate sees data
+	// and Regenerate proceeds. Tests that need the no-data path use
+	// emptyDataArticleRepo instead.
+	return []*domainContent.Article{{Title: "seed"}}, nil
 }
 func (m *mockArticleRepo) DeleteOlderThan(_ context.Context, _ time.Time) error { return nil }
 
@@ -118,10 +123,12 @@ func (m *mockProjectRepo) List(_ context.Context, _ int, _ int, _, _ string) ([]
 	return nil, 0, nil
 }
 func (m *mockProjectRepo) ListLanguages(_ context.Context) ([]string, error) { return nil, nil }
-func (m *mockProjectRepo) BatchUpsert(_ context.Context, _ []*domainContent.Project) error { return nil }
-func (m *mockProjectRepo) IsEmpty(_ context.Context) (bool, error)                         { return true, nil }
-func (m *mockProjectRepo) CountAll(_ context.Context) (int64, error)                       { return 0, nil }
-func (m *mockProjectRepo) CountCollectedToday(_ context.Context) (int64, error)            { return 0, nil }
+func (m *mockProjectRepo) BatchUpsert(_ context.Context, _ []*domainContent.Project) error {
+	return nil
+}
+func (m *mockProjectRepo) IsEmpty(_ context.Context) (bool, error)              { return true, nil }
+func (m *mockProjectRepo) CountAll(_ context.Context) (int64, error)            { return 0, nil }
+func (m *mockProjectRepo) CountCollectedToday(_ context.Context) (int64, error) { return 0, nil }
 func (m *mockProjectRepo) ListByDate(_ context.Context, _ string, _ int) ([]*domainContent.Project, error) {
 	return nil, nil
 }
@@ -158,7 +165,7 @@ func TestBriefHandler_GetToday_Enabled_Success(t *testing.T) {
 		Date: today, Status: domainBrief.BriefStatusSucceeded, Content: "# Today's Brief",
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 	if !h.IsEnabled() {
 		t.Fatal("expected enabled handler")
 	}
@@ -194,7 +201,7 @@ func TestBriefHandler_GetToday_Enabled_NotFound(t *testing.T) {
 	repo := newMockBriefRepo()
 	repo.briefs["2099-01-01"] = &domainBrief.Brief{Date: "2099-01-01", Status: domainBrief.BriefStatusSucceeded}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs/today")
 	h.GetToday(c)
@@ -220,7 +227,7 @@ func TestBriefHandler_GetToday_Enabled_NotFound(t *testing.T) {
 }
 
 func TestBriefHandler_GetToday_Disabled(t *testing.T) {
-	h := NewBriefHandler(nil)
+	h := NewBriefHandler(nil, time.UTC)
 	if h.IsEnabled() {
 		t.Fatal("expected disabled handler")
 	}
@@ -258,7 +265,7 @@ func TestBriefHandler_GetBrief_WithDate_Success(t *testing.T) {
 		Date: "2026-07-25", Status: domainBrief.BriefStatusSucceeded, Content: "# Brief",
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs?date=2026-07-25")
 	h.GetBrief(c)
@@ -283,7 +290,7 @@ func TestBriefHandler_GetBrief_WithDate_Success(t *testing.T) {
 func TestBriefHandler_GetBrief_WithDate_NotFound(t *testing.T) {
 	repo := newMockBriefRepo()
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs?date=2099-01-01")
 	h.GetBrief(c)
@@ -314,7 +321,7 @@ func TestBriefHandler_GetBrief_List_DefaultPagination(t *testing.T) {
 	repo.briefs["2026-07-25"] = &domainBrief.Brief{Date: "2026-07-25", Status: domainBrief.BriefStatusSucceeded, Content: "a"}
 	repo.briefs["2026-07-24"] = &domainBrief.Brief{Date: "2026-07-24", Status: domainBrief.BriefStatusSucceeded, Content: "b"}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs")
 	h.GetBrief(c)
@@ -347,7 +354,7 @@ func TestBriefHandler_GetBrief_List_CustomPagination(t *testing.T) {
 		repo.briefs[date] = &domainBrief.Brief{Date: date, Status: domainBrief.BriefStatusSucceeded}
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs?page=1&page_size=2")
 	h.GetBrief(c)
@@ -378,7 +385,7 @@ func TestBriefHandler_GetBrief_List_InvalidPagination(t *testing.T) {
 	repo := newMockBriefRepo()
 	repo.briefs["2026-07-25"] = &domainBrief.Brief{Date: "2026-07-25", Status: domainBrief.BriefStatusSucceeded}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	// page < 1 → should default to 1
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs?page=0&page_size=10")
@@ -421,7 +428,7 @@ func TestBriefHandler_GetBrief_List_InvalidPagination(t *testing.T) {
 }
 
 func TestBriefHandler_GetBrief_Disabled(t *testing.T) {
-	h := NewBriefHandler(nil)
+	h := NewBriefHandler(nil, time.UTC)
 
 	c, w := newTestGin(http.MethodGet, "/api/v1/briefs?date=2026-07-25")
 	h.GetBrief(c)
@@ -453,7 +460,7 @@ func TestBriefHandler_Regenerate_Success(t *testing.T) {
 		Date: "2026-07-25", Status: domainBrief.BriefStatusSucceeded, Content: "old",
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "new"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodPost, "/api/v1/briefs/regenerate?date=2026-07-25")
 	h.Regenerate(c)
@@ -488,7 +495,7 @@ func TestBriefHandler_Regenerate_Conflict(t *testing.T) {
 		UpdatedAt: time.Now(),
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "x"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodPost, "/api/v1/briefs/regenerate?date=2026-07-25")
 	h.Regenerate(c)
@@ -501,11 +508,45 @@ func TestBriefHandler_Regenerate_Conflict(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
 		t.Fatalf("unmarshal failed: %v", err)
 	}
-	if errResp.Code != shared.CodeCollectionRunning {
-		t.Errorf("expected code %d, got %d", shared.CodeCollectionRunning, errResp.Code)
+	if errResp.Code != shared.CodeBriefInProgress {
+		t.Errorf("expected code %d, got %d", shared.CodeBriefInProgress, errResp.Code)
 	}
 	if errResp.Message == "" {
 		t.Error("expected non-empty error message")
+	}
+}
+
+// emptyDataArticleRepo mirrors mockArticleRepo but always reports no articles,
+// so that combined with the default mockProjectRepo (which also returns no
+// projects) BriefService.HasDataForDate hits the no-data branch. Needed because
+// the default mockArticleRepo seeds one article for the happy-path tests.
+type emptyDataArticleRepo struct{ mockArticleRepo }
+
+func (m *emptyDataArticleRepo) ListByDate(_ context.Context, _, _ string, _ int) ([]*domainContent.Article, error) {
+	return nil, nil
+}
+
+// TestBriefHandler_Regenerate_NoData verifies that when the requested date has
+// no collected data, Regenerate rejects up-front with 400/CodeBadRequest
+// instead of returning 202 and failing silently in the background.
+func TestBriefHandler_Regenerate_NoData(t *testing.T) {
+	repo := newMockBriefRepo() // no existing brief
+	svc := appBrief.NewBriefService(&emptyDataArticleRepo{}, newMockProjectRepo(), repo, &mockGenerator{content: "x"})
+	h := NewBriefHandler(svc, time.UTC)
+
+	c, w := newTestGin(http.MethodPost, "/api/v1/briefs/regenerate?date=2099-01-01")
+	h.Regenerate(c)
+
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", w.Code)
+	}
+
+	var errResp shared.ErrorResponse
+	if err := json.Unmarshal(w.Body.Bytes(), &errResp); err != nil {
+		t.Fatalf("unmarshal failed: %v", err)
+	}
+	if errResp.Code != shared.CodeBadRequest {
+		t.Errorf("expected code %d (CodeBadRequest), got %d", shared.CodeBadRequest, errResp.Code)
 	}
 }
 
@@ -516,7 +557,7 @@ func TestBriefHandler_Regenerate_WithoutDate_UsesToday(t *testing.T) {
 		Date: today, Status: domainBrief.BriefStatusSucceeded, Content: "old",
 	}
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), repo, &mockGenerator{content: "new"})
-	h := NewBriefHandler(svc)
+	h := NewBriefHandler(svc, time.UTC)
 
 	c, w := newTestGin(http.MethodPost, "/api/v1/briefs/regenerate")
 	h.Regenerate(c)
@@ -539,7 +580,7 @@ func TestBriefHandler_Regenerate_WithoutDate_UsesToday(t *testing.T) {
 }
 
 func TestBriefHandler_Regenerate_Disabled(t *testing.T) {
-	h := NewBriefHandler(nil)
+	h := NewBriefHandler(nil, time.UTC)
 
 	c, w := newTestGin(http.MethodPost, "/api/v1/briefs/regenerate")
 	h.Regenerate(c)
@@ -562,12 +603,12 @@ func TestBriefHandler_Regenerate_Disabled(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestBriefHandler_IsEnabled(t *testing.T) {
-	if h := NewBriefHandler(nil); h.IsEnabled() {
+	if h := NewBriefHandler(nil, time.UTC); h.IsEnabled() {
 		t.Error("nil svc → IsEnabled should be false")
 	}
 
 	svc := appBrief.NewBriefService(newMockArticleRepo(), newMockProjectRepo(), newMockBriefRepo(), &mockGenerator{content: ""})
-	if h := NewBriefHandler(svc); !h.IsEnabled() {
+	if h := NewBriefHandler(svc, time.UTC); !h.IsEnabled() {
 		t.Error("non-nil svc → IsEnabled should be true")
 	}
 }

@@ -6,22 +6,29 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gin-gonic/gin"
 	appBrief "github.com/Whynot-me/ai-tools/backend/internal/application/brief"
 	domainBrief "github.com/Whynot-me/ai-tools/backend/internal/domain/brief"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
+	"github.com/gin-gonic/gin"
 )
 
 // BriefHandler 简报 HTTP 处理器
 type BriefHandler struct {
-	svc     *appBrief.BriefService
-	enabled bool
+	svc      *appBrief.BriefService
+	enabled  bool
+	location *time.Location
 }
 
-func NewBriefHandler(svc *appBrief.BriefService) *BriefHandler {
+// NewBriefHandler 构造简报处理器。location 用于计算"今天"的日期（GetToday/Regenerate），
+// 必须与采集/定时任务使用同一应用时区；传 nil 时回退到 UTC。
+func NewBriefHandler(svc *appBrief.BriefService, location *time.Location) *BriefHandler {
+	if location == nil {
+		location = time.UTC
+	}
 	return &BriefHandler{
-		svc:     svc,
-		enabled: svc != nil,
+		svc:      svc,
+		enabled:  svc != nil,
+		location: location,
 	}
 }
 
@@ -33,7 +40,7 @@ func (h *BriefHandler) GetToday(c *gin.Context) {
 		c.JSON(http.StatusOK, shared.NewSuccess(gin.H{"data": nil, "enabled": false}))
 		return
 	}
-	today := time.Now().Format("2006-01-02")
+	today := time.Now().In(h.location).Format("2006-01-02")
 	brief, err := h.svc.GetToday(c.Request.Context(), today)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, shared.NewError(shared.CodeDBError, "查询简报失败"))
@@ -93,15 +100,6 @@ func (h *BriefHandler) listBriefs(c *gin.Context) {
 	c.JSON(http.StatusOK, shared.NewPaginated(items, total, page, pageSize))
 }
 
-// List GET /api/v1/briefs 分页列表（向后兼容）
-func (h *BriefHandler) List(c *gin.Context) {
-	if !h.enabled {
-		c.JSON(http.StatusOK, shared.NewPaginated([]interface{}{}, 0, 1, 20))
-		return
-	}
-	h.listBriefs(c)
-}
-
 // Regenerate POST /api/v1/briefs/regenerate?date=YYYY-MM-DD
 func (h *BriefHandler) Regenerate(c *gin.Context) {
 	if !h.enabled {
@@ -110,13 +108,17 @@ func (h *BriefHandler) Regenerate(c *gin.Context) {
 	}
 	date := c.Query("date")
 	if date == "" {
-		date = time.Now().Format("2006-01-02")
+		date = time.Now().In(h.location).Format("2006-01-02")
 	}
 
 	brief, err := h.svc.Regenerate(c.Request.Context(), date)
 	if err != nil {
 		if errors.Is(err, domainBrief.ErrBriefInProgress) {
 			c.JSON(http.StatusConflict, shared.NewError(shared.CodeBriefInProgress, "简报正在生成中"))
+			return
+		}
+		if errors.Is(err, domainBrief.ErrNoDataForDate) {
+			c.JSON(http.StatusBadRequest, shared.NewError(shared.CodeBadRequest, "指定日期没有可用于生成简报的采集数据"))
 			return
 		}
 		c.JSON(http.StatusInternalServerError, shared.NewError(shared.CodeInternalError, "重生成简报失败"))

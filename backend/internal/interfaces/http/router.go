@@ -1,9 +1,9 @@
 package http
 
 import (
-	"github.com/gin-gonic/gin"
 	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
 	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/middleware"
+	"github.com/gin-gonic/gin"
 )
 
 // Router 路由注册器

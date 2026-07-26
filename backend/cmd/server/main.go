@@ -100,13 +100,12 @@ func loadConfig() *shared.Config {
 		}
 	}
 	if v := os.Getenv("NEWSAPI_KEY"); v != "" {
-
-		if v := os.Getenv("DATA_RETENTION_DAYS"); v != "" {
-			if d, err := strconv.Atoi(v); err == nil && d >= 0 {
-				cfg.DataRetentionDays = d
-			}
-		}
 		cfg.NewsAPIKey = v
+	}
+	if v := os.Getenv("DATA_RETENTION_DAYS"); v != "" {
+		if d, err := strconv.Atoi(v); err == nil && d >= 0 {
+			cfg.DataRetentionDays = d
+		}
 	}
 
 	return cfg

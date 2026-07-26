@@ -97,21 +97,21 @@ func (c *collector) FetchArticles(ctx context.Context) ([]domainCollection.Colle
 }
 
 type arxivFeed struct {
-	XMLName xml.Name      `xml:"feed"`
+	XMLName xml.Name     `xml:"feed"`
 	Entries []arxivEntry `xml:"entry"`
 }
 
 type arxivEntry struct {
-	ID        string    `xml:"id"`
-	Title     string    `xml:"title"`
-	Summary   string    `xml:"summary"`
-	Published string    `xml:"published"`
-	Updated   string    `xml:"updated"`
+	ID        string      `xml:"id"`
+	Title     string      `xml:"title"`
+	Summary   string      `xml:"summary"`
+	Published string      `xml:"published"`
+	Updated   string      `xml:"updated"`
 	Links     []arxivLink `xml:"link"`
 }
 
 type arxivLink struct {
-	Href  string `xml:"href,attr"`
-	Rel   string `xml:"rel,attr"`
-	Type  string `xml:"type,attr"`
+	Href string `xml:"href,attr"`
+	Rel  string `xml:"rel,attr"`
+	Type string `xml:"type,attr"`
 }

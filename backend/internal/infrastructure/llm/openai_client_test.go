@@ -187,6 +187,37 @@ func TestOpenAIClient_Chat_NonOK_ExemptFallback(t *testing.T) {
 	}
 }
 
+// TestOpenAIClient_Chat_NonOK_JSONErrorRedacted verifies the JSON error path
+// (structured {"error":{"message":...}}) also scrubs credentials. A provider
+// that echoes the offending api_key back inside error.message must not leak it
+// into the returned error / operator logs.
+func TestOpenAIClient_Chat_NonOK_JSONErrorRedacted(t *testing.T) {
+	secret := "sk-abcdefghijklmnopqrstuvwxyz1234567890"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusUnauthorized)
+		w.Write([]byte(`{"error": {"message": "invalid api key ` + secret + ` supplied"}}`))
+	}))
+	defer server.Close()
+
+	client := NewOpenAIClient(server.URL, "test-key", "gpt-4o-mini", "openai", 30*time.Second)
+	_, err := client.Chat(context.Background(), &domainLLM.LLMRequest{
+		Model: "gpt-4o-mini",
+		Messages: []domainLLM.Message{
+			{Role: domainLLM.RoleUser, Content: "Hi"},
+		},
+	})
+	if err == nil {
+		t.Fatal("expected error for 401 status, got nil")
+	}
+	if strings.Contains(err.Error(), secret) {
+		t.Errorf("JSON error path leaked raw secret: %v", err)
+	}
+	if !strings.Contains(err.Error(), "sk-***") {
+		t.Errorf("expected redacted placeholder 'sk-***' in error, got: %v", err)
+	}
+}
+
 // TestRedactSecrets locks down the credential redaction patterns.
 func TestRedactSecrets(t *testing.T) {
 	cases := []struct {
