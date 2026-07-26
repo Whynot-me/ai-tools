@@ -2,6 +2,8 @@
 comet_change: add-daily-brief
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-07-26-add-daily-brief
+status: final
 ---
 
 # Technical Design — add-daily-brief

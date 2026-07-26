@@ -2,6 +2,7 @@
 change: add-daily-brief
 design-doc: docs/superpowers/specs/2026-07-25-add-daily-brief-design.md
 base-ref: a4e7a28ea76276a49b1f766ae6f516dccfbb6f7c
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 # add-daily-brief Implementation Plan
@@ -25,6 +26,7 @@ base-ref: a4e7a28ea76276a49b1f766ae6f516dccfbb6f7c
 - `UNIQUE(date)` constraint on briefs table
 - Frontend mock mode must continue to work without backend
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ## File Structure
@@ -70,6 +72,7 @@ base-ref: a4e7a28ea76276a49b1f766ae6f516dccfbb6f7c
 | `frontend/pages/index.vue` | Add `<BriefCard>` above stats section |
 | `frontend/components/AppHeader.vue` | Add "每日简报" nav entry |
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 1: Domain Layer — brief + llm interfaces + article/project ListByDate
@@ -211,6 +214,7 @@ git add backend/internal/domain/brief/ backend/internal/domain/llm/ backend/inte
 git commit -m "feat(brief): add domain layer — brief entity, llm port, ListByDate interfaces"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 2: Shared Config — new fields + env loading
@@ -336,6 +340,7 @@ git add backend/internal/shared/config.go backend/cmd/server/main.go backend/.en
 git commit -m "feat(config): add brief cron, timezone, LLM config fields"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 3: Infrastructure — LLM OpenAI-compatible HTTP client
@@ -592,6 +597,7 @@ git add backend/internal/infrastructure/llm/
 git commit -m "feat(llm): add OpenAI-compatible HTTP client implementing LLMPort"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 4: Infrastructure — briefs table + BriefRepository GORM impl
@@ -874,6 +880,7 @@ git add backend/internal/infrastructure/persistence/postgres/brief_model.go back
 git commit -m "feat(brief): add briefs table and BriefRepository GORM implementation"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 5: Repository ListByDate implementations + fix CountToday timezone bugs
@@ -1027,6 +1034,7 @@ git add backend/internal/infrastructure/persistence/postgres/article_repo.go bac
 git commit -m "feat(repo): add ListByDate; fix CountToday timezone with range query"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 6: Application — BriefService
@@ -1461,6 +1469,7 @@ git add backend/internal/application/brief/
 git commit -m "feat(brief): add BriefService with generate/regenerate/list/get"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 7: Cron dual-job scheduler
@@ -1577,6 +1586,7 @@ git add backend/internal/infrastructure/cron/scheduler.go
 git commit -m "refactor(cron): support dual cron jobs for collect and brief"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 8: HTTP handler + routes + health status
@@ -1819,6 +1829,7 @@ git add backend/internal/interfaces/http/handler/brief.go backend/internal/inter
 git commit -m "feat(api): add brief HTTP handlers and routes"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 9: Bootstrap — DI assembly
@@ -1990,6 +2001,7 @@ git add backend/internal/bootstrap/app.go
 git commit -m "feat(bootstrap): wire LLM, BriefService, and second cron job"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 10: Frontend — types + composables + mock data
@@ -2149,6 +2161,7 @@ git add frontend/types/index.ts frontend/composables/useBrief.ts frontend/compos
 git commit -m "feat(frontend): add Brief type, useBrief composable, and mock data"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 11: Frontend — BriefCard component + homepage integration
@@ -2264,6 +2277,7 @@ git add frontend/components/BriefCard.vue frontend/pages/index.vue frontend/pack
 git commit -m "feat(frontend): add BriefCard component on homepage"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 12: Frontend — brief pages (history list + detail)
@@ -2456,6 +2470,7 @@ git add frontend/pages/briefs/ frontend/components/AppHeader.vue
 git commit -m "feat(frontend): add brief list and detail pages, update nav"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ### Task 13: Integration verification
@@ -2498,6 +2513,7 @@ git add -A
 git commit -m "chore: final integration fixes"
 ```
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ## Self-Review Checklist
@@ -2539,6 +2555,7 @@ git commit -m "chore: final integration fixes"
 - Double-lock bug: `Regenerate` previously called `GenerateDaily` which re-acquires the lock → refactored to share `runGeneration` private method
 - `/briefs` route dispatch: `date` and pagination collided → added `GetBrief` dispatcher handler that branches on `date` query param
 
+archived-with: 2026-07-26-add-daily-brief
 ---
 
 ## Execution Handoff

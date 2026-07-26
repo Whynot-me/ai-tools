@@ -71,6 +71,13 @@ if ! curl -s http://localhost:8080/healthz > /dev/null 2>&1; then
 fi
 echo -e "    ${GREEN}✓ 后端服务运行中 (:8080)${NC}"
 
+# 检查简报是否启用（.env 中 LLM_API_KEY 非空时）
+BRIEF_STATUS="unknown"
+if command -v python3 &> /dev/null; then
+  BRIEF_STATUS=$(curl -s http://localhost:8080/ready 2>&1 | python3 -c "import sys,json; d=json.load(sys.stdin); print('enabled' if d.get('brief',{}).get('enabled') else 'disabled')" 2>/dev/null || echo "unknown")
+fi
+echo -e "    ${GREEN}  brief: $BRIEF_STATUS${NC}"
+
 # 3. 前端
 echo -e "${BLUE}[3/3]${NC} 启动前端服务..."
 cd "$SCRIPT_DIR/frontend"
