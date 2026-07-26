@@ -67,10 +67,11 @@ describe('Brief mock data', () => {
     }
   })
 
-  it('has content with markdown-like structure', () => {
+  it('has content with numbered markdown links', () => {
     const brief = mockBriefs[0]
     expect(brief.content).toContain('##')
-    expect(brief.content).toContain('**')
+    expect(brief.content).toContain('1. [')
+    expect(brief.content).toContain('](https://')
   })
 })
 
