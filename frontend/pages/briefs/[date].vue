@@ -33,6 +33,11 @@
         简报生成失败: {{ briefData.error_message || '未知错误' }}
       </div>
 
+      <div v-else-if="sections" class="space-y-4">
+        <SectionCard v-for="section in sections" :key="section.type" :section="section" />
+        <SummaryBar :sections="sections" />
+      </div>
+
       <div
         v-else
         class="prose prose-sm max-w-none rounded-xl border border-gray-200 bg-white p-6"
@@ -54,6 +59,7 @@ import DOMPurify from 'isomorphic-dompurify'
 import { useRoute, useAsyncData } from 'nuxt/app'
 import { useBrief } from '~/composables/useBrief'
 import type { Brief } from '~/types'
+import { parseBrief } from '~/utils/brief-parser'
 
 const route = useRoute()
 const date = computed(() => (route.params.date as string) || '')
@@ -63,6 +69,11 @@ const { data: response, pending, error } = await useAsyncData(`brief-detail-${da
   getBriefsByDate(date.value).then(r => r.data)
 )
 const briefData = computed<Brief | null>(() => response.value?.data ?? null)
+
+const sections = computed(() => {
+  if (!briefData.value?.content) return null
+  return parseBrief(briefData.value.content)
+})
 
 const renderedContent = computed(() => {
   if (!briefData.value?.content) return ''
