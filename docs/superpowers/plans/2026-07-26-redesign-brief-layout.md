@@ -6,7 +6,7 @@ base-ref: 412b96437e851b1b27ae85c10799757583e3c3e8
 
 # 每日简报排版重新设计 - 实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将纯 Markdown 文案展示的每日简报改造为卡片式布局，通过结构化 LLM Prompt 输出 + Section 解析器实现视觉层次分明的阅读体验。
 
@@ -53,7 +53,7 @@ base-ref: 412b96437e851b1b27ae85c10799757583e3c3e8
 **Interfaces:**
 - Produces: `buildPrompt()` 输出包含 emoji header 和概览行的结构化指令，LLM 输出相应格式的 Markdown
 
-- [ ] **Step 1: 修改 `buildPrompt()` 的 prompt 头部指令**
+- [x] **Step 1: 修改 `buildPrompt()` 的 prompt 头部指令**
 
 在 `brief_service.go` 的 `buildPrompt()` 中，将开头的固定指令文本替换为包含 emoji header 格式要求的新指令。修改第 258-263 行：
 
@@ -69,7 +69,7 @@ b.WriteString("7. 项目亮点条目去掉 (⭐N, 今日+M) 后缀，只保留 [
 b.WriteString("8. 总字数保持 500-800 字\n\n")
 ```
 
-- [ ] **Step 2: 修改分类标题生成逻辑**
+- [x] **Step 2: 修改分类标题生成逻辑**
 
 将第 271 行的 `b.WriteString(fmt.Sprintf("## %s\n", cat.Name))` 替换为带 emoji 的标题：
 
@@ -88,7 +88,7 @@ emoji := categoryEmoji[cat.Name]
 b.WriteString(fmt.Sprintf("## %s %s\n", emoji, cat.Name))
 ```
 
-- [ ] **Step 3: 修改项目亮点标题和条目格式**
+- [x] **Step 3: 修改项目亮点标题和条目格式**
 
 修改第 281-289 行。将 `## 项目亮点` 改为 `## ⭐ 项目亮点`，并移除条目中的 `(⭐N, 今日+M)` 后缀：
 
@@ -108,7 +108,7 @@ if len(projects) > 0 {
 }
 ```
 
-- [ ] **Step 4: 修改 prompt 尾部指令**
+- [x] **Step 4: 修改 prompt 尾部指令**
 
 将第 294 行的尾部指令更新为与原指令一致但融入新格式的说明：
 
@@ -116,14 +116,14 @@ if len(projects) > 0 {
 b.WriteString("请严格按上述格式生成中文简报，每条内容撰写一句简洁的中文摘要，每个分类使用对应的 emoji 标题。")
 ```
 
-- [ ] **Step 5: 验证后端编译**
+- [x] **Step 5: 验证后端编译**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend && go build ./... && go vet ./...
 ```
 Expected: 编译成功，无 vet 警告。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add backend/internal/application/brief/brief_service.go && git commit -m "feat(brief): update LLM prompt with emoji headers and summary line"
@@ -139,7 +139,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add backend/internal/application/bri
 **Interfaces:**
 - Produces: `BriefSection` 和 `BriefItem` 接口供解析器和渲染组件使用
 
-- [ ] **Step 1: 在 `frontend/types/index.ts` 末尾添加类型定义**
+- [x] **Step 1: 在 `frontend/types/index.ts` 末尾添加类型定义**
 
 添加以下代码到 `frontend/types/index.ts`：
 
@@ -159,7 +159,7 @@ export interface BriefItem {
 }
 ```
 
-- [ ] **Step 2: 提交**
+- [x] **Step 2: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/types/index.ts && git commit -m "feat(frontend): add BriefSection and BriefItem type definitions"
@@ -177,7 +177,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/types/index.ts && git c
 - Consumes: `BriefSection`, `BriefItem` 类型 (from Task 2)
 - Produces: `parseBrief(content: string): BriefSection[] | null` 供 BriefCard 和详情页使用
 
-- [ ] **Step 1: 创建解析器文件**
+- [x] **Step 1: 创建解析器文件**
 
 在 `frontend/utils/brief-parser.ts` 中实现：
 
@@ -265,7 +265,7 @@ export function parseBrief(content: string): BriefSection[] | null {
 }
 ```
 
-- [ ] **Step 2: 创建解析器单元测试**
+- [x] **Step 2: 创建解析器单元测试**
 
 创建 `frontend/__tests__/brief-parser.test.ts`：
 
@@ -392,14 +392,14 @@ describe('parseBrief', () => {
 })
 ```
 
-- [ ] **Step 3: 运行解析器测试**
+- [x] **Step 3: 运行解析器测试**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx vitest run __tests__/brief-parser.test.ts
 ```
 Expected: ALL PASS.
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/utils/brief-parser.ts frontend/__tests__/brief-parser.test.ts && git commit -m "feat(frontend): add brief section parser with tests"
@@ -417,7 +417,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/utils/brief-parser.ts f
 - Consumes: `parseBrief(content: string): BriefSection[] | null` (from Task 3)
 - Consumes: `BriefSection`, `BriefItem` 类型 (from Task 2)
 
-- [ ] **Step 1: 修改 BriefCard.vue 模板 - 新增卡片模式**
+- [x] **Step 1: 修改 BriefCard.vue 模板 - 新增卡片模式**
 
 在 BriefCard.vue 的 `<template>` 中，在"Success"分支的 `<div v-else>` 块内，将原来的纯 prose 渲染替换为条件渲染：解析成功显示卡片网格，否则显示 prose fallback。
 
@@ -463,7 +463,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/utils/brief-parser.ts f
     </div>
 ```
 
-- [ ] **Step 2: 修改 `<script setup>` 部分 - 引入解析器和计算属性**
+- [x] **Step 2: 修改 `<script setup>` 部分 - 引入解析器和计算属性**
 
 在 `<script setup>` 部分，在第 56-61 行附近，增加 import 和 `sections` 计算属性：
 
@@ -480,7 +480,7 @@ const sections = computed(() => {
 
 同时在 `defineProps` 下方声明 `sections` 计算属性。renderedContent 保持不变，继续作为 prose fallback。
 
-- [ ] **Step 3: 创建 SectionCard 组件**
+- [x] **Step 3: 创建 SectionCard 组件**
 
 新增 `frontend/components/SectionCard.vue`：
 
@@ -540,7 +540,7 @@ function circledNumber(n: number): string {
 </script>
 ```
 
-- [ ] **Step 4: 创建 SummaryBar 组件**
+- [x] **Step 4: 创建 SummaryBar 组件**
 
 新增 `frontend/components/SummaryBar.vue`：
 
@@ -563,7 +563,7 @@ defineProps<{
 </script>
 ```
 
-- [ ] **Step 5: 更新 BriefCard 测试**
+- [x] **Step 5: 更新 BriefCard 测试**
 
 在 `frontend/__tests__/brief_card.test.ts` 中追加新格式内容的卡片模式测试：
 
@@ -623,14 +623,14 @@ it('falls back to prose rendering for old format content', async () => {
 })
 ```
 
-- [ ] **Step 6: 运行前端测试**
+- [x] **Step 6: 运行前端测试**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx vitest run
 ```
 Expected: ALL PASS. 若旧测试因新格式内容不包含旧 footer 格式而失败，适配期望断言。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/components/BriefCard.vue frontend/components/SectionCard.vue frontend/components/SummaryBar.vue frontend/__tests__/brief_card.test.ts && git commit -m "feat(frontend): redesign BriefCard with card layout and SectionCard components"
@@ -647,7 +647,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/components/BriefCard.vu
 **Interfaces:**
 - Consumes: `parseBrief()` (from Task 3), `SectionCard` 组件 (from Task 4)
 
-- [ ] **Step 1: 修改详情页模板**
+- [x] **Step 1: 修改详情页模板**
 
 将 `frontend/pages/briefs/[date].vue` 中第 36-40 行的成功渲染块替换为卡片模式：
 
@@ -672,7 +672,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/components/BriefCard.vu
       </div>
 ```
 
-- [ ] **Step 2: 修改详情页 script 部分**
+- [x] **Step 2: 修改详情页 script 部分**
 
 在 `<script setup>` 中增加 import 和 `sections` 计算属性：
 
@@ -689,7 +689,7 @@ const sections = computed(() => {
 
 renderedContent 保持不变。
 
-- [ ] **Step 3: 更新详情页测试**
+- [x] **Step 3: 更新详情页测试**
 
 在 `frontend/__tests__/brief_pages.test.ts` 的 `brief detail page` describe 块中追加：
 
@@ -710,14 +710,14 @@ it('renders card layout for new format content', async () => {
 })
 ```
 
-- [ ] **Step 4: 运行前端测试**
+- [x] **Step 4: 运行前端测试**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx vitest run
 ```
 Expected: ALL PASS.
 
-- [ ] **Step 5: 提交**
+- [x] **Step 5: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/pages/briefs/\[date\].vue frontend/__tests__/brief_pages.test.ts && git commit -m "feat(frontend): redesign brief detail page with card layout"
@@ -731,7 +731,7 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/pages/briefs/\[date\].v
 - Modify: `frontend/composables/useMockData.ts`
 - Modify: `frontend/__tests__/brief.test.ts`
 
-- [ ] **Step 1: 更新 mockBriefs 内容格式**
+- [x] **Step 1: 更新 mockBriefs 内容格式**
 
 将 `useMockData.ts` 中 `mockBriefs` 数组的 content 更新为新格式。
 
@@ -776,7 +776,7 @@ content: [
 ].join('\n'),
 ```
 
-- [ ] **Step 2: 更新 brief.test.ts 中关于内容格式的断言**
+- [x] **Step 2: 更新 brief.test.ts 中关于内容格式的断言**
 
 在 `frontend/__tests__/brief.test.ts` 中找到 `'has content with numbered markdown links'` 测试（约第 70-76 行），更新断言以匹配新格式：
 
@@ -793,14 +793,14 @@ it('has content with emoji headers and numbered markdown links', () => {
 })
 ```
 
-- [ ] **Step 3: 运行前端测试**
+- [x] **Step 3: 运行前端测试**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx vitest run
 ```
 Expected: ALL PASS.
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/composables/useMockData.ts frontend/__tests__/brief.test.ts && git commit -m "test(frontend): update mock brief data to new format with emoji headers"
@@ -813,28 +813,28 @@ cd /home/wjy/GolandProjects/ai-tools && git add frontend/composables/useMockData
 **Files:**
 - 仅运行验证命令，无文件修改
 
-- [ ] **Step 1: 运行全量前端测试**
+- [x] **Step 1: 运行全量前端测试**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx vitest run
 ```
 Expected: ALL PASS. 如果失败，回到对应 Task 修复。
 
-- [ ] **Step 2: 验证后端编译**
+- [x] **Step 2: 验证后端编译**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend && go build ./... && go vet ./...
 ```
 Expected: 编译成功，无警告。
 
-- [ ] **Step 3: 验证前端构建**
+- [x] **Step 3: 验证前端构建**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/frontend && npx nuxi build
 ```
 Expected: 构建成功。
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools && git add -A && git commit -m "chore: finalize redesign-brief-layout changes"
