@@ -56,3 +56,17 @@ export interface Brief {
   created_at: string
   updated_at: string
 }
+
+export interface BriefSection {
+  type: 'news' | 'hackernews' | 'arxiv' | 'github'
+  emoji: string
+  title: string
+  items: BriefItem[]
+}
+
+export interface BriefItem {
+  index: number
+  title: string
+  url: string
+  summary: string
+}
