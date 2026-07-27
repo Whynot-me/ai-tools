@@ -252,15 +252,26 @@ var categoryOrder = []struct {
 	{"论文速递", "arxiv"},
 }
 
+// emoji 映射
+var categoryEmoji = map[string]string{
+	"行业动态": "💼",
+	"社区热议": "🗣",
+	"论文速递": "📄",
+	"项目亮点": "⭐",
+}
+
 // buildPrompt 构建 LLM prompt
 func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Project) string {
 	var b strings.Builder
 	b.WriteString("以下是一组英文简报条目。请为每条内容撰写一句中文摘要，按以下要求生成中文简报：\n")
 	b.WriteString("1. 每条内容撰写一句简洁的中文摘要（约15-30字），概括核心要点\n")
-	b.WriteString("2. 保持编号和链接（[标题](url)）格式，摘要跟在链接之后\n")
+	b.WriteString("2. 每条条目格式为：序号. [标题](url): 中文摘要\n")
 	b.WriteString("3. 不要合并或删除任何条目\n")
-	b.WriteString("4. 必须在开头加一行\"今日精选\"，末尾加一行\"以上为今日精选。\"\n")
-	b.WriteString("5. 总字数保持 500-800 字\n\n")
+	b.WriteString("4. 每个分类使用 `## <emoji> <分类名>` 格式的标题\n")
+	b.WriteString("5. emoji 映射：行业动态=💼，社区热议=🗣，论文速递=📄，项目亮点=⭐\n")
+	b.WriteString("6. 末尾用 `---` 分隔后添加一行：今日概览：行业动态 N 条 | 社区热议 N 条 | 论文速递 N 条 | 项目亮点 N 条\n")
+	b.WriteString("7. 项目亮点条目去掉 (⭐N, 今日+M) 后缀，只保留 [标题](链接): 摘要 格式\n")
+	b.WriteString("8. 总字数保持 500-800 字\n\n")
 
 	// 按固定顺序遍历类别，避免 map 迭代随机化
 	for _, cat := range categoryOrder {
@@ -268,7 +279,8 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 		if len(items) == 0 {
 			continue
 		}
-		b.WriteString(fmt.Sprintf("## %s\n", cat.Name))
+		emoji := categoryEmoji[cat.Name]
+		b.WriteString(fmt.Sprintf("## %s %s\n", emoji, cat.Name))
 		i := 0
 			for _, item := range items {
 			i++
@@ -278,7 +290,7 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 	}
 
 	if len(projects) > 0 {
-		b.WriteString("## 项目亮点\n")
+		b.WriteString("## ⭐ 项目亮点\n")
 		i := 0
 		for _, p := range projects {
 			desc := p.Description
@@ -286,12 +298,12 @@ func buildPrompt(articles []*domainContent.Article, projects []*domainContent.Pr
 				desc = string([]rune(desc)[:150]) + "..."
 			}
 			i++
-			b.WriteString(fmt.Sprintf("%d. [%s](%s) (⭐%d, 今日+%d): %s\n", i, p.Name, p.URL, p.Stars, p.StarsToday, desc))
+			b.WriteString(fmt.Sprintf("%d. [%s](%s): %s\n", i, p.Name, p.URL, desc))
 		}
 		b.WriteString("\n")
 	}
 
-	b.WriteString("请严格按上述格式生成中文简报，每条内容撰写一句简洁的中文摘要。")
+	b.WriteString("请严格按上述格式生成中文简报，每条内容撰写一句简洁的中文摘要，每个分类使用对应的 emoji 标题。")
 	return b.String()
 }
 
