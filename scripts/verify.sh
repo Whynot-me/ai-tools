@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-cd "$(dirname "$0")/../frontend" && npx vitest run
-cd "$(dirname "$0")/../backend" && go build ./... && go vet ./...
+REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$REPO_ROOT/frontend" && npx vitest run
+cd "$REPO_ROOT/backend" && go build ./... && go vet ./...
