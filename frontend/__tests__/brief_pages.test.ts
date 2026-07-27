@@ -200,6 +200,35 @@ describe('brief detail page (/briefs/[date])', () => {
     expect(wrapper.text()).toContain('该日期暂无简报')
   })
 
+  it('shows card layout with section cards when brief has structured (parseable) content', async () => {
+    mockState.routeParams = { date: '2026-07-26' }
+    const structuredContent = [
+      '# 今日精选',
+      '',
+      '## 💼 行业动态',
+      '',
+      '1. [OpenAI 发布 GPT-5](https://openai.com/gpt5): 最新一代大模型发布',
+      '',
+      '## 🗣 社区热议',
+      '',
+      '1. [Rust 在 AI 领域崛起](https://example.com/rust): 开发者社区讨论热烈',
+      '',
+      '---',
+      '',
+      '今日概览：行业动态 1 条 | 社区热议 1 条',
+    ].join('\n')
+    mockState.detailResponse = {
+      data: makeBrief({ content: structuredContent }),
+      enabled: true,
+    }
+    const wrapper = await mountPage('~/pages/briefs/[date].vue')
+    const html = wrapper.html()
+    // Card layout renders section card components (not prose fallback)
+    expect(html).toContain('<sectioncard')
+    expect(html).toContain('<summarybar')
+    expect(html).not.toContain('prose prose-sm')
+  })
+
   it('sanitizes malicious markdown/HTML before rendering via v-html', async () => {
     mockState.routeParams = { date: '2026-07-26' }
     const malicious = [

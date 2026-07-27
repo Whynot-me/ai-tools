@@ -147,6 +147,25 @@ describe('parseBrief', () => {
   })
 })
 
+it('parses content without # H1 header (first section retains ## prefix after split)', () => {
+  const content = `## 💼 行业动态
+
+1. [OpenAI 发布 GPT-5](https://example.com/gpt5): 最新一代大模型发布
+
+## 🗣 社区热议
+
+1. [Rust 在 AI 领域崛起](https://example.com/rust): 开发者社区讨论热烈`
+
+  const result = parseBrief(content)
+  expect(result).not.toBeNull()
+  expect(result).toHaveLength(2)
+  expect(result![0].type).toBe('news')
+  // title must be clean (no '## ' prefix)
+  expect(result![0].title).toBe('行业动态')
+  expect(result![1].type).toBe('hackernews')
+  expect(result![1].title).toBe('社区热议')
+})
+
 describe('toCircledNumber', () => {
   it('returns circled numbers for 1-10', () => {
     expect(toCircledNumber(1)).toBe('①')

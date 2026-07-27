@@ -72,15 +72,17 @@ export function parseBrief(content: string): BriefSection[] | null {
  * emoji 可能是多字节 Unicode，也可能不存在（旧格式/LLM 遗漏）。
  */
 function extractHeader(line: string): { emoji: string; title: string } {
+  // 剥离可能残留的 `## ` 前缀（第一个 block 在 split('\n## ') 后可能保留它）
+  const cleanLine = line.replace(/^##\s*/, '')
   // 尝试匹配行首的已知 emoji（逐个检查，不依赖 \p{Emoji}）
-  for (const [e, _type] of Object.entries(EMOJI_TO_TYPE)) {
-    if (line.startsWith(e)) {
-      const rest = line.slice(e.length).trim()
+  for (const [e] of Object.entries(EMOJI_TO_TYPE)) {
+    if (cleanLine.startsWith(e)) {
+      const rest = cleanLine.slice(e.length).trim()
       return { emoji: e, title: rest }
     }
   }
   // 无 emoji —— 整行即标题
-  return { emoji: '', title: line.trim() }
+  return { emoji: '', title: cleanLine.trim() }
 }
 
 function resolveType(emoji: string, title: string): BriefSection['type'] | null {

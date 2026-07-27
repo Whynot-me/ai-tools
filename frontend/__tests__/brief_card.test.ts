@@ -51,6 +51,22 @@ vi.mock('~/composables/useBrief', () => ({
   }),
 }))
 
+const cardLayoutBriefContent = [
+  '# 今日精选',
+  '',
+  '## 💼 行业动态',
+  '',
+  '1. [OpenAI 发布 GPT-5](https://openai.com/gpt5): 最新一代大模型发布',
+  '',
+  '## 🗣 社区热议',
+  '',
+  '1. [Rust 在 AI 领域崛起](https://example.com/rust): 开发者社区讨论热烈',
+  '',
+  '---',
+  '',
+  '今日概览：行业动态 1 条 | 社区热议 1 条',
+].join('\n')
+
 const mockBrief: Brief = {
   id: 1,
   date: '2026-07-26',
@@ -108,6 +124,22 @@ describe('BriefCard component', () => {
     mockState.briefResponse = { data: mockBrief, enabled: true }
     mockState.pending = false
     mockState.error = null
+  })
+
+  it('renders card layout with SectionCard and SummaryBar for structured (parseable) content', async () => {
+    const wrapper = await mountBriefCard({
+      briefResponse: {
+        data: { ...mockBrief, content: cardLayoutBriefContent },
+        enabled: true,
+      },
+    })
+    const html = wrapper.html()
+    // Card layout branch renders grid container (not prose fallback)
+    expect(html).toContain('grid-cols-1')
+    expect(html).toContain('md:grid-cols-2')
+    // SectionCard and SummaryBar components are present
+    expect(html).toContain('<sectioncard')
+    expect(html).toContain('<summarybar')
   })
 
   it('renders markdown brief content when a succeeded brief is available', async () => {

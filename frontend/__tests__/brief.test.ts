@@ -67,11 +67,16 @@ describe('Brief mock data', () => {
     }
   })
 
-  it('has content with numbered markdown links', () => {
+  it('has content with numbered markdown links and emoji headers', () => {
     const brief = mockBriefs[0]
     expect(brief.content).toContain('##')
     expect(brief.content).toContain('1. [')
     expect(brief.content).toContain('](https://')
+    // Emoji section headers for card layout parsing
+    expect(brief.content).toContain('## 💼')
+    expect(brief.content).toContain('## 🗣')
+    expect(brief.content).toContain('## 📄')
+    expect(brief.content).toContain('## ⭐')
   })
 })
 

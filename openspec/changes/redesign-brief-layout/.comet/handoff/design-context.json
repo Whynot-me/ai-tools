@@ -1,0 +1,15 @@
+{
+  "change": "redesign-brief-layout",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "4a0573e1e87c8a7d35b3cc3901ca455bf35dde0e228da4f6e59d1d81a16b5020",
+  "files": [
+    { "path": "openspec/changes/redesign-brief-layout/proposal.md", "sha256": "776ae79fc2c91596486a8f6b80199a315cb8f1e31949a14c40301dd33c6bcb68" },
+    { "path": "openspec/changes/redesign-brief-layout/design.md", "sha256": "8befd044e4852abb0dd206e2e64623bd0a2982d5b3360bc4a2f19421ba877541" },
+    { "path": "openspec/changes/redesign-brief-layout/tasks.md", "sha256": "40cb4d097201e5af60544e49e6ac2852fe37cc5e62a67ae86ba3269bf4815f94" },
+    { "path": "openspec/changes/redesign-brief-layout/specs/brief-card-display/spec.md", "sha256": "4f41d34ef428823b50f8f6b4f5a3e1a8a448810a13325701fd66527ed0543511" },
+    { "path": "openspec/changes/redesign-brief-layout/specs/brief-content-structure/spec.md", "sha256": "68a34423ba342fd49f6e352914023d3dbafdb3bcd5faf241088324c4b3445047" }
+  ]
+}
