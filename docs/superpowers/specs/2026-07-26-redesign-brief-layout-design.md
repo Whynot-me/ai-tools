@@ -2,6 +2,8 @@
 comet_change: redesign-brief-layout
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-07-27-redesign-brief-layout
+status: final
 ---
 
 # 每日简报排版重新设计
@@ -43,6 +45,8 @@ canonical_spec: openspec
 
 1. [owner/repo](url): 中文摘要...
 
+archived-with: 2026-07-27-redesign-brief-layout
+status: final
 ---
 
 今日概览：行业动态 N 条 | 社区热议 N 条 | 论文速递 N 条 | 项目亮点 N 条

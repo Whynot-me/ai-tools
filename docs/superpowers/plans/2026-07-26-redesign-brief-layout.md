@@ -2,6 +2,7 @@
 change: redesign-brief-layout
 design-doc: docs/superpowers/specs/2026-07-26-redesign-brief-layout-design.md
 base-ref: 412b96437e851b1b27ae85c10799757583e3c3e8
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 # 每日简报排版重新设计 - 实施计划
@@ -26,6 +27,7 @@ base-ref: 412b96437e851b1b27ae85c10799757583e3c3e8
 - 保留所有原始条目，不合并不删除
 - 总字数 500-800 字
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ## 文件改动清单
@@ -43,6 +45,7 @@ base-ref: 412b96437e851b1b27ae85c10799757583e3c3e8
 | `frontend/__tests__/brief_pages.test.ts` | 修改 | 新增详情页卡片模式的测试用例 |
 | `frontend/__tests__/brief.test.ts` | 修改 | Mock 数据格式断言更新 |
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 1: 后端 Prompt 格式优化
@@ -129,6 +132,7 @@ Expected: 编译成功，无 vet 警告。
 cd /home/wjy/GolandProjects/ai-tools && git add backend/internal/application/brief/brief_service.go && git commit -m "feat(brief): update LLM prompt with emoji headers and summary line"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 2: 前端新增 BriefSection/BriefItem 类型定义
@@ -165,6 +169,7 @@ export interface BriefItem {
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/types/index.ts && git commit -m "feat(frontend): add BriefSection and BriefItem type definitions"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 3: 实现 Section 解析器
@@ -405,6 +410,7 @@ Expected: ALL PASS.
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/utils/brief-parser.ts frontend/__tests__/brief-parser.test.ts && git commit -m "feat(frontend): add brief section parser with tests"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 4: 重构 BriefCard.vue - 首页卡片渲染
@@ -636,6 +642,7 @@ Expected: ALL PASS. 若旧测试因新格式内容不包含旧 footer 格式而�
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/components/BriefCard.vue frontend/components/SectionCard.vue frontend/components/SummaryBar.vue frontend/__tests__/brief_card.test.ts && git commit -m "feat(frontend): redesign BriefCard with card layout and SectionCard components"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 5: 重构详情页 - 卡片渲染复用
@@ -723,6 +730,7 @@ Expected: ALL PASS.
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/pages/briefs/\[date\].vue frontend/__tests__/brief_pages.test.ts && git commit -m "feat(frontend): redesign brief detail page with card layout"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 6: 更新 Mock 数据
@@ -806,6 +814,7 @@ Expected: ALL PASS.
 cd /home/wjy/GolandProjects/ai-tools && git add frontend/composables/useMockData.ts frontend/__tests__/brief.test.ts && git commit -m "test(frontend): update mock brief data to new format with emoji headers"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ### Task 7: 端到端验证
@@ -840,6 +849,7 @@ Expected: 构建成功。
 cd /home/wjy/GolandProjects/ai-tools && git add -A && git commit -m "chore: finalize redesign-brief-layout changes"
 ```
 
+archived-with: 2026-07-27-redesign-brief-layout
 ---
 
 ## 自检清单
