@@ -61,7 +61,17 @@ AI 新闻与 GitHub 热门项目日报网站。定时采集 AI 相关新闻和 G
 
 ## 快速开始
 
-### 1. 数据库
+### 一键启动
+
+```bash
+./start.sh
+```
+
+一键脚本会自动按依赖顺序启动 PostgreSQL → 后端 → 前端，并加载 `.env` 配置。
+
+### 或手动逐一起动
+
+#### 1. 数据库
 
 ```bash
 # 创建数据库
@@ -71,22 +81,22 @@ createdb ainews
 psql -U postgres -c "CREATE DATABASE ainews;"
 ```
 
-### 2. 后端
+#### 2. 后端
 
 ```bash
 cd backend
 
 # 复制环境变量
 cp .env.example .env
-# 编辑 .env，按需修改数据库 DSN、AdminToken、NewsAPI Key 等
+# 编辑 .env，按需修改 DSN、API Key、LLM 配置等
 
 # 启动（自动建表）
 go run ./cmd/server/
 ```
 
-后端默认监听 `:8080`。
+后端默认监听 `:8088`。
 
-### 3. 前端
+#### 3. 前端
 
 ```bash
 cd frontend
@@ -110,17 +120,25 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
 | `DSN` | `host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable` | PostgreSQL 连接 |
-| `LISTEN_ADDR` | `:8080` | 监听地址 |
-| `CRON_SPEC` | `0 9 * * *` | 定时采集 cron 表达式（5 字段，UTC） |
+| `LISTEN_ADDR` | `:8088` | 监听地址 |
+| `COLLECT_CRON_SPEC` | `0 9 * * *` | 定时采集 cron 表达式（5 字段，旧名 `CRON_SPEC` 仍受支持） |
+| `BRIEF_CRON_SPEC` | `30 9 * * *` | 简报生成 cron 表达式 |
+| `TIMEZONE` | `Asia/Shanghai` | 应用时区（IANA 时区名） |
 | `ADMIN_TOKEN` | 无 | 管理员 Bearer Token（留空则不校验） |
 | `NEWSAPI_KEY` | 无 | NewsAPI 密钥（不配置则禁用 NewsAPI 源） |
+| `DATA_RETENTION_DAYS` | `30` | 采集数据保留天数（`0` 为永久保留） |
+| `LLM_API_KEY` | 无 | LLM API Key，为空时简报功能禁用 |
+| `LLM_BASE_URL` | `https://api.openai.com` | LLM 端点（OpenAI-compatible） |
+| `LLM_MODEL` | `gpt-4o-mini` | LLM 模型名 |
+| `LLM_PROVIDER` | `openai` | LLM 提供方标识（仅用于记录，如 `deepseek`） |
+| `LLM_TIMEOUT` | `60s` | LLM 请求超时时间 |
 
 ### 前端（frontend/.env）
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|
 | `NUXT_PUBLIC_USE_MOCK` | `true` | 是否使用 mock 数据（`true`/`false`） |
-| `NUXT_PUBLIC_API_BASE` | `http://localhost:8080` | 后端 API 地址 |
+| `NUXT_PUBLIC_API_BASE` | `http://localhost:8088` | 后端 API 地址 |
 
 ## 采集源
 
@@ -145,6 +163,19 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 | GET | `/api/v1/stats` | 采集统计 |
 | GET | `/api/v1/collect/status?run_id=` | 采集运行状态 |
 | POST | `/api/v1/collect` | 手动触发采集（需 Admin Token） |
+| GET | `/api/v1/briefs/today` | 获取今日简报 |
+| GET | `/api/v1/briefs` | 简报列表或指定日期（`?date=YYYY-MM-DD` 或 `?page=&page_size=`） |
+| POST | `/api/v1/briefs/regenerate` | 手动重生成简报（需 Admin Token，`?date=YYYY-MM-DD`） |
+
+## 每日简报
+
+采集完成后，系统自动生成每日 AI 简报（默认 09:30，通过 `BRIEF_CRON_SPEC` 配置）：
+
+- **4 类 top 10**：行业动态(NewsAPI) / 社区热议(HN) / 论文速递(ArXiv) / 项目亮点(GitHub)
+- **LLM 生成**：中文 Markdown 分类简报（500-800 字），通过配置的 LLM 供应商生成
+- **状态机**：generating → succeeded / failed；重试 3 次；超过 10 分钟的孤儿任务可覆盖
+- **管理接口**：`POST /api/v1/briefs/regenerate?date=`（需 Admin Token，异步 202）
+- **LLM 未配置**（`LLM_API_KEY` 为空）：简报功能自动关闭，`/ready` 接口 `brief.enabled=false`
 
 ## Mock 模式
 
@@ -154,7 +185,7 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 
 ## 采集运行说明
 
-- 定时任务默认每天 UTC 9:00 执行
-- 支持手动触发：`curl -X POST http://localhost:8080/api/v1/collect -H "Authorization: Bearer <ADMIN_TOKEN>"`
+- 定时任务默认每天 09:00 执行（应用时区，通过 `TIMEZONE` 配置）
+- 支持手动触发：`curl -X POST http://localhost:8088/api/v1/collect -H "Authorization: Bearer <ADMIN_TOKEN>"`
 - 同一次只能有一个采集在运行，重复触发返回 `2001` 错误码
 - 采集结果按 URL 去重（UPSERT），不会重复插入
