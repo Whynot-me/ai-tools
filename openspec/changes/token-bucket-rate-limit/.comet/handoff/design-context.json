@@ -1,0 +1,14 @@
+{
+  "change": "token-bucket-rate-limit",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "511421d83e518e48b152863671263b98b6f311b03181b2a1a8603097be7c48f9",
+  "files": [
+    { "path": "openspec/changes/token-bucket-rate-limit/proposal.md", "sha256": "a8c3c61d617f6441f080f13723d7908770d0c2822c96a4ea6b3ded94c3f15da0" },
+    { "path": "openspec/changes/token-bucket-rate-limit/design.md", "sha256": "8c595e9714605539598993dd4d55e3d0a49081cf6535914fe14c3532db6d0430" },
+    { "path": "openspec/changes/token-bucket-rate-limit/tasks.md", "sha256": "045af9ea4412abcb91e24211d6d4217144afb0d82d9f1ef75bb9e8f092db6ced" },
+    { "path": "openspec/changes/token-bucket-rate-limit/specs/api-rate-limiting/spec.md", "sha256": "6a0e1c8d88f7f486e529728010bbc66f6f66091cba67ca1f4fc46f9899086144" }
+  ]
+}
