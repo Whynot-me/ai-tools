@@ -18,6 +18,7 @@ import (
 	"github.com/Whynot-me/ai-tools/backend/internal/infrastructure/persistence/postgres"
 	httppkg "github.com/Whynot-me/ai-tools/backend/internal/interfaces/http"
 	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/handler"
+	"github.com/Whynot-me/ai-tools/backend/internal/interfaces/http/middleware"
 	"github.com/Whynot-me/ai-tools/backend/internal/shared"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -113,8 +114,9 @@ func Initialize(cfg *shared.Config) (*App, error) {
 
 	healthHandler := handler.NewHealthHandler(db, briefEnabled)
 
-	// 7. 路由
-	router := httppkg.NewRouter(articleHandler, projectHandler, collectHandler, healthHandler, briefHandler)
+	// 7. 路由（RateLimit 在 RATE_LIMIT_RATE 未配置时返回 no-op，可无条件挂载）
+	rateLimitMW := middleware.RateLimit(cfg)
+	router := httppkg.NewRouter(articleHandler, projectHandler, collectHandler, healthHandler, briefHandler, rateLimitMW)
 	engine := router.Setup()
 
 	// 8. 定时任务（简报服务可能为 nil，调度器内部会跳过）
