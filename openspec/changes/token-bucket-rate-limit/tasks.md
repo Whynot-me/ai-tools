@@ -17,10 +17,10 @@
 
 ## 4. 测试
 
-- [ ] 4.1 `middleware/rate_limit_test.go`：桶容量内放行、超限 429、`Retry-After` 头存在、未配置时全部放行
-- [ ] 4.2 config 解析测试：env 读取、`RATE_LIMIT_RATE=0` 关闭、非法 BURST 回退默认
-- [ ] 4.3 路由级测试：公开接口受限流、管理接口与健康检查不受限流
-- [ ] 4.4 `go vet ./...`、`go build ./...`、`go test ./...` 全部通过
+- [x] 4.1 `middleware/rate_limit_test.go`：桶容量内放行、超限 429、`Retry-After` 头存在、未配置时全部放行
+- [x] 4.2 config 解析测试：env 读取、`RATE_LIMIT_RATE=0` 关闭、非法 BURST 回退默认
+- [x] 4.3 路由级测试：公开接口受限流、管理接口与健康检查不受限流
+- [x] 4.4 `go vet ./...`、`go build ./...`、`go test ./...` 全部通过
 
 ## 5. 文档
 

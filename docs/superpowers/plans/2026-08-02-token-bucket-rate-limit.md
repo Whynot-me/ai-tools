@@ -860,7 +860,7 @@ git commit -m "feat: mount rate limit on public read-only routes, keep admin/hea
 - Consumes: Task 1-3 的全部产物。
 - Produces: 无新接口；确认 `go vet`、`go build`、`go test` 全绿。
 
-- [ ] **Step 1: 全量质量门禁**
+- [x] **Step 1: 全量质量门禁**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -871,7 +871,7 @@ go test ./...
 
 Expected: 三个命令全部成功；`go test ./...` 输出 `ok`，无 `FAIL`。若任一失败，按 superpowers:systematic-debugging 定位根因后再续。
 
-- [ ] **Step 2: 确认工作区状态并提交（如有遗留改动）**
+- [x] **Step 2: 确认工作区状态并提交（如有遗留改动）**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools

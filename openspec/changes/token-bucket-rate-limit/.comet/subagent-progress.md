@@ -37,3 +37,13 @@
 - 验证: plan Task 3 Steps 1-6 勾选；tasks.md 3.1/3.2 task-checkoff PASS；go test 4/4 PASS + vet/build exit 0
 - 状态: DONE_WITH_CONCERNS（3 个 `TestBuildPrompt*` 失败为预存在，已用 clean HEAD worktree + merge-base 证明非回归；/ready panic 为 brief 原样行为）
 - 偏差: router_test.go 移除未使用的 appBrief import；Router 增加 rateLimit 字段使 brief Setup() 代码可编译
+
+## Task 4: 全量质量门禁验证 — done
+
+- 阶段: done（review_mode=standard，无 per-task reviewer；协调者定向验证通过）
+- Task 唯一文本: `go vet ./...`、`go build ./...`、`go test ./...` 全部通过（4.4 显式验证关卡）
+- brief: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-4-brief.md
+- report: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-4-report.md
+- 提交: 无（纯验证任务，工作区干净）
+- 验证: plan Task 4 Steps 1-2 勾选；tasks.md 4.1-4.4 task-checkoff PASS
+- 状态: DONE_WITH_CONCERNS（go test exit=1 仅因 3 个预存在 brief 失败 TestBuildPrompt_FourCategories / TestBuildPrompt_SummaryTruncated150Chars / TestBuildPrompt_MentionsHighlights；其余 18 个包全 ok，无回归；预存在性独立复核：8fdf53f 是 base-ref 0dbb6e90 祖先、branch 对 brief 包 0 提交、branch diff 不含 brief 文件）
