@@ -1,0 +1,15 @@
+.git
+.gitignore
+.idea
+.vscode
+*.log
+*.out
+*.test
+coverage.*
+.env
+.env.*
+bin/
+dist/
+tmp/
+.runtime/
+**/*_test.go
