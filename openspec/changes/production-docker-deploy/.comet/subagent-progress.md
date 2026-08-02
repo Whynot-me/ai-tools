@@ -96,5 +96,18 @@
 
 ## Final Review
 
-- 状态: pending
-- 最终轻量 code reviewer（review_mode: standard）
+- 状态: done
+- review_mode: standard 一次最终整分支 code review（opus，agentId a0766c478fdb58bc1）
+- 范围: 6bb5d16..310701d（19 commits，55873 bytes diff）
+- verdict: **With fixes** — 0 Critical / 2 Important / 5 Minor
+- **已修复（1 轮自动修复，review-commit 05e70ee）**:
+  1. [Important] migrate-pgdata.sh pg_restore 无 `--clean --if-exists`：目标表已由 AutoMigrate 建好，pg_restore 报 "already exists" 退出码 2，`set -e` 中止脚本，行数对比永不执行 → 已加 `--clean --if-exists`
+  2. [Important] docker-compose.yml `POSTGRES_PASSWORD: postgres` 硬编码 → 参数化 `${POSTGRES_PASSWORD:-postgres}`
+  3. [Minor→已修] .env.example `DOMAIN=your-domain.example.com` 非空占位符（复制即得 bogus server_name）→ 置空对齐 `_` catch-all
+  4. [Minor→已修] .env.example 无 POSTGRES_PASSWORD 项 → 已补并注明与 DSN 密码同步
+- **接受的 Minor（记录接受原因与影响范围）**:
+  - nginx 镜像 `nginx:alpine` 未固定 digest 版本：上游 tag 跟随 minor 更新；影响为重启后镜像可能漂移，可接受（`restart: unless-stopped` 不主动拉新，且部署机可手动 `docker compose pull` 锁定）
+  - entrypoint.sh 无 `nginx -t` 前置检查：模板仅三处 envsubst 替换，语法风险低，且 nginx 启动失败会因 `restart: unless-stopped` 暴露；不阻塞
+  - migrate-pgdata.sh 依赖调用者 cwd 为仓库根目录：脚本注释用法已隐式要求 `./scripts/migrate-pgdata.sh`；影响范围仅为手动迁移场景，不阻塞
+  - nginx 上游 IP 缓存边界情况（resolver 非必需）：compose 单网络内上游域名解析稳定，TLS 降级路径无需解析外部主机；不阻塞
+- 修复验证: `bash -n scripts/migrate-pgdata.sh` SYNTAX-OK；`docker compose config --quiet` exit 0；config 插值确认无 .env 时 POSTGRES_PASSWORD=postgres 与 DSN 默认一致
