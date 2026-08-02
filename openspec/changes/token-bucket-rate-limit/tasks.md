@@ -12,8 +12,8 @@
 
 ## 3. 路由挂载
 
-- [ ] 3.1 `router.go` 将公开只读接口集中到 public 子组并仅对该子组挂载 `RateLimit` 中间件；管理接口与健康检查不挂载
-- [ ] 3.2 调整 `bootstrap/app.go` 与 `NewRouter` 签名以传入 `*shared.Config`
+- [x] 3.1 `router.go` 将公开只读接口集中到 public 子组并仅对该子组挂载 `RateLimit` 中间件；管理接口与健康检查不挂载
+- [x] 3.2 调整 `bootstrap/app.go` 与 `NewRouter` 签名以传入 `*shared.Config`
 
 ## 4. 测试
 

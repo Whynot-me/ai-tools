@@ -26,3 +26,14 @@
 - 提交: e790ad0bfbf703291a4f509c68fe37c5d756401f
 - 验证: plan Task 2 Steps 1-6 勾选；tasks.md 2.1/2.2 task-checkoff PASS；go test 6/6 PASS + vet/build exit 0
 - RED 证据: undefined: RateLimit 编译失败；GREEN 证据: 6/6 用例全绿
+
+## Task 3: 路由挂载与依赖注入 — done
+
+- 阶段: done（review_mode=standard，无 per-task reviewer；协调者定向验证通过）
+- Task 唯一文本: `router.go 将公开只读接口集中到 public 子组并仅对该子组挂载 RateLimit 中间件；管理接口与健康检查不挂载` 及 `调整 bootstrap/app.go 与 NewRouter 签名以传入 *shared.Config`
+- brief: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-3-brief.md
+- report: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-3-report.md
+- 提交: 5634c54ba9d58876241506d8106a9254f4413971
+- 验证: plan Task 3 Steps 1-6 勾选；tasks.md 3.1/3.2 task-checkoff PASS；go test 4/4 PASS + vet/build exit 0
+- 状态: DONE_WITH_CONCERNS（3 个 `TestBuildPrompt*` 失败为预存在，已用 clean HEAD worktree + merge-base 证明非回归；/ready panic 为 brief 原样行为）
+- 偏差: router_test.go 移除未使用的 appBrief import；Router 增加 rateLimit 字段使 brief Setup() 代码可编译

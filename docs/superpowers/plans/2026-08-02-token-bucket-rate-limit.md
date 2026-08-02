@@ -506,7 +506,7 @@ git commit -m "feat: add token bucket rate limit middleware with 429 + Retry-Aft
 - Consumes: `middleware.RateLimit(cfg *shared.Config) gin.HandlerFunc`（Task 2）；既有 handler 构造函数（`handler.NewArticleHandler` / `NewProjectHandler` / `NewCollectHandler` / `NewHealthHandler` / `NewBriefHandler`）。
 - Produces: `NewRouter(article, project, collect, health *..., brief *..., rateLimit gin.HandlerFunc) *Router`——新增末位参数 `rateLimit`；`Setup()` 将公开只读接口挂到 `public` 子组并 `public.Use(rateLimit)`。`bootstrap.Initialize` 组装 `rateLimitMW := middleware.RateLimit(cfg)` 传入。
 
-- [ ] **Step 1: 编写失败测试**
+- [x] **Step 1: 编写失败测试**
 
 创建 `backend/internal/interfaces/http/router_test.go`：
 
@@ -718,7 +718,7 @@ func TestRouter_Ready_NotRateLimited(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -727,7 +727,7 @@ go test ./internal/interfaces/http/ -run TestRouter
 
 Expected: FAIL（编译错误：`NewRouter` 参数数量不匹配——新签名需 6 个参数，当前只有 5 个）。
 
-- [ ] **Step 3: 重构路由并注入中间件**
+- [x] **Step 3: 重构路由并注入中间件**
 
 `backend/internal/interfaces/http/router.go`——`NewRouter` 增加末位参数：
 
@@ -823,7 +823,7 @@ func (r *Router) Setup() *gin.Engine {
 	engine := router.Setup()
 ```
 
-- [ ] **Step 4: 运行路由测试确认通过**
+- [x] **Step 4: 运行路由测试确认通过**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -832,7 +832,7 @@ go test ./internal/interfaces/http/ -run TestRouter -v
 
 Expected: PASS（4 个用例全绿）。
 
-- [ ] **Step 5: 运行全量测试与质量门禁**
+- [x] **Step 5: 运行全量测试与质量门禁**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -841,7 +841,7 @@ go vet ./... && go build ./... && go test ./...
 
 Expected: 全部通过（app.go 新签名已编译，无既有测试回归）。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools
