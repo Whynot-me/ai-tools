@@ -1,0 +1,16 @@
+.git
+.gitignore
+.idea
+.vscode
+node_modules
+.nuxt
+.nitro
+.cache
+dist
+.output
+.data
+__tests__
+*.log
+.env
+.env.*
+openspec
