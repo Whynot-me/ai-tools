@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ainews
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ainews"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    # 不映射 5432 端口：仅内部网络访问
+
+  backend:
+    build: ./backend
+    environment:
+      DSN: "${DSN:-host=postgres user=postgres password=postgres dbname=ainews port=5432 sslmode=disable}"
+      LISTEN_ADDR: "${LISTEN_ADDR:-:8088}"
+      COLLECT_CRON_SPEC: "${COLLECT_CRON_SPEC:-}"
+      BRIEF_CRON_SPEC: "${BRIEF_CRON_SPEC:-}"
+      TIMEZONE: "${TIMEZONE:-Asia/Shanghai}"
+      ADMIN_TOKEN: "${ADMIN_TOKEN:-}"
+      NEWSAPI_KEY: "${NEWSAPI_KEY:-}"
+      DATA_RETENTION_DAYS: "${DATA_RETENTION_DAYS:-30}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"
+      LLM_TIMEOUT: "${LLM_TIMEOUT:-}"
+      RATE_LIMIT_RATE: "${RATE_LIMIT_RATE:-}"
+      RATE_LIMIT_BURST: "${RATE_LIMIT_BURST:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8088/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NUXT_PUBLIC_API_BASE: ""
+        NUXT_PUBLIC_USE_MOCK: "false"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    depends_on:
+      frontend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: "${DOMAIN:-_}"
+      SSL_CERT_PATH: "${SSL_CERT_PATH:-/etc/nginx/ssl/fullchain.pem}"
+      SSL_KEY_PATH: "${SSL_KEY_PATH:-/etc/nginx/ssl/privkey.pem}"
+    volumes:
+      - ./nginx/entrypoint.sh:/entrypoint.sh:ro
+      - ./nginx/nginx-http.conf.template:/etc/nginx/conf.d/nginx-http.conf.template:ro
+      - ./nginx/nginx-https.conf.template:/etc/nginx/conf.d/nginx-https.conf.template:ro
+      - ./nginx/certs:/etc/nginx/ssl:ro
+    entrypoint: ["/entrypoint.sh"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
