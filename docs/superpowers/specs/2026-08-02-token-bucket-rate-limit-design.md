@@ -2,6 +2,8 @@
 comet_change: token-bucket-rate-limit
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-08-02-token-bucket-rate-limit
+status: final
 ---
 
 # 令牌桶 API 限流设计

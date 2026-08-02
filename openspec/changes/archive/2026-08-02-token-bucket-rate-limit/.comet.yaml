@@ -17,7 +17,7 @@ verification_report: docs/superpowers/reports/2026-08-02-token-bucket-rate-limit
 branch_status: handled
 created_at: 2026-08-01
 verified_at: 2026-08-02
-archived: false
+archived: true
 handoff_context: openspec/changes/token-bucket-rate-limit/.comet/handoff/design-context.json
 handoff_hash: 511421d83e518e48b152863671263b98b6f311b03181b2a1a8603097be7c48f9
 build_command: go -C backend build ./...

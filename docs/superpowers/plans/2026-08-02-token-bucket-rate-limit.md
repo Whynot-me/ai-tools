@@ -2,6 +2,7 @@
 change: token-bucket-rate-limit
 design-doc: docs/superpowers/specs/2026-08-02-token-bucket-rate-limit-design.md
 base-ref: 0dbb6e90c76c8ced95e6a294a174d711bb6b2ae3
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 # 令牌桶 API 限流实施计划
@@ -28,6 +29,7 @@ base-ref: 0dbb6e90c76c8ced95e6a294a174d711bb6b2ae3
 - 启用限流时须输出中间件初始化参数日志（rate/burst），便于排查误伤。
 - 所有任务在 `backend/` 目录下执行 Go 命令；每个任务完成一个独立可验收的交付物并单独 commit。
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ## File Structure
@@ -48,6 +50,7 @@ base-ref: 0dbb6e90c76c8ced95e6a294a174d711bb6b2ae3
 | `backend/.env.example` | Modify | 补充限流环境变量说明 |
 | `README.md` | Modify | 补充限流功能与配置说明 |
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ### Task 1: 依赖与配置
@@ -258,6 +261,7 @@ git add backend/go.mod backend/go.sum backend/internal/shared/config.go backend/
 git commit -m "feat: add rate limit config fields, env parsing, and error code 1003"
 ```
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ### Task 2: 限流中间件
@@ -493,6 +497,7 @@ git add backend/internal/interfaces/http/middleware/rate_limit.go backend/intern
 git commit -m "feat: add token bucket rate limit middleware with 429 + Retry-After"
 ```
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ### Task 3: 路由挂载与依赖注入
@@ -849,6 +854,7 @@ git add backend/internal/interfaces/http/router.go backend/internal/bootstrap/ap
 git commit -m "feat: mount rate limit on public read-only routes, keep admin/health unlimited"
 ```
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ### Task 4: 全量质量门禁验证
@@ -880,6 +886,7 @@ git status --short
 
 Expected: 工作区干净（Task 1-3 均已提交）。若有未提交改动，单独评审后提交。
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ### Task 5: 文档
@@ -934,6 +941,7 @@ git add backend/.env.example README.md
 git commit -m "docs: document rate limit env vars and behavior"
 ```
 
+archived-with: 2026-08-02-token-bucket-rate-limit
 ---
 
 ## Self-Review
