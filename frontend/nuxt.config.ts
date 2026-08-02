@@ -22,9 +22,13 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8080',
+      apiBase: process.env.NUXT_PUBLIC_API_BASE ?? 'http://localhost:8080',
       useMock: process.env.NUXT_PUBLIC_USE_MOCK !== 'false',
     },
+  },
+
+  routeRules: {
+    '/api/**': { proxy: 'http://backend:8088/api/**' },
   },
 
   build: {
