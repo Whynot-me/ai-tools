@@ -87,11 +87,12 @@ interfaces/http → application → domain ← infrastructure
 |--------|---------|------|
 | **content** | ✅ 完整实现 | 文章和项目的领域模型、展示、查询 |
 | **collection** | ✅ 完整实现 | 采集任务编排、源级结果、重试、幂等 |
+| **brief** | ✅ 完整实现 | 每日简报生成（LLM）、查询、重生成（状态机 generating→succeeded/failed） |
 | **knowledge** | ❌ 不实现（预留边界） | 文档、切片、embedding、向量检索 |
 | **chat** | ❌ 不实现（预留边界） | 会话、消息、模型调用 |
-| **admin** | ✅ 部分实现 | 健康检查、手动触发、配置状态暴露 |
+| **admin** | ✅ 部分实现 | 健康检查、手动触发、简报重生成、配置状态暴露 |
 
-v1 只实现 `content` + `collection` + `admin`（部分），但目录结构和依赖方向已按所有上下文建好。`knowledge` / `chat` 在 domain 层定义边界接口，不实现业务逻辑。
+v1 只实现 `content` + `collection` + `brief` + `admin`（部分），但目录结构和依赖方向已按所有上下文建好。`knowledge` / `chat` 在 domain 层定义边界接口，不实现业务逻辑。
 
 ### 系统架构
 
@@ -850,6 +851,25 @@ type Config struct {
 - 通过 `collection_runs` 表可以查询最近 N 次采集的历史状态，包括"部分失败"和"连续失败"的检测
 - 即使进程重启，采集历史不丢失
 
+#### `briefs` — 每日简报表
+
+| 字段 | 类型 | 说明 |
+|------|------|------|
+| id | BIGSERIAL PK | 自增主键 |
+| date | DATE NOT NULL UNIQUE | 简报日期（按应用时区） |
+| content | TEXT NOT NULL | LLM 生成的中文 Markdown 简报内容 |
+| status | VARCHAR(20) NOT NULL | 状态: `generating` / `succeeded` / `failed` |
+| llm_provider | VARCHAR(100) | 生成简报的 LLM 提供方（如 `deepseek`），仅成功时填写 |
+| error_message | TEXT | 失败原因（仅 failed 时填写） |
+| generated_at | TIMESTAMPTZ | 生成完成时间 |
+| created_at | TIMESTAMPTZ | 创建时间 |
+| updated_at | TIMESTAMPTZ | 更新时间 |
+
+**说明**:
+- `date` 唯一，生成时通过 `ON CONFLICT (date) DO UPDATE` 幂等写入；同一天重复触发只会更新现有记录
+- 生成过程中先写入 `status = generating` 记录，LLM 返回后更新为 `succeeded` / `failed`
+- 状态机：generating → succeeded / failed；失败重试 3 次；超过 10 分钟的孤儿生成任务可被新任务覆盖
+
 ### 5.2 索引建议
 
 ```sql
@@ -878,7 +898,7 @@ CREATE UNIQUE INDEX uniq_projects_name_collected_at ON projects(name, collected_
 
 - 采集数据实时写入数据库
 - 前端只读查询，不涉及写操作
-- 暂不设置自动清理，后续可根据磁盘情况添加
+- 采集数据默认保留最近 30 天（`DATA_RETENTION_DAYS` 可配置，`0` 为永久保留），由定时任务在每日采集后自动清理过期数据（按 `created_at` 删除 articles / projects，并清理关联的运行记录）
 
 ---
 
@@ -1074,7 +1094,84 @@ GET /api/v1/collect/status?run_id=123
 
 **status 枚举**: `running` / `completed` / `failed` / `partial`
 
-### 6.8 健康检查端点
+### 6.8 每日简报
+
+#### 获取今日简报
+
+```
+GET /api/v1/briefs/today
+```
+
+**正常响应** (200):
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {
+    "id": 1,
+    "date": "2026-08-02",
+    "content": "# 每日 AI 简报\n\n## 行业动态\n...",
+    "status": "succeeded",
+    "llm_provider": "deepseek",
+    "generated_at": "2026-08-02T09:30:00+08:00"
+  },
+  "enabled": true
+}
+```
+
+**简报未生成** (200，当日暂无简报):
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": null,
+  "enabled": true
+}
+```
+
+**简报功能未启用**（`LLM_API_KEY` 为空，200）:
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": null,
+  "enabled": false
+}
+```
+
+#### 查询简报列表 / 指定日期
+
+```
+GET /api/v1/briefs?date=YYYY-MM-DD
+GET /api/v1/briefs?page=1&page_size=20
+```
+
+- `date` 提供时返回指定日期简报；否则返回分页列表（默认 `page=1&page_size=20`，`page_size` 最大 100）
+- 指定日期无简报时 `data` 为 `null`
+
+#### 手动重生成简报
+
+```
+POST /api/v1/briefs/regenerate?date=YYYY-MM-DD
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
+- `date` 省略时默认当天（应用时区）
+- **异步执行**，成功返回 202：
+
+```json
+{
+  "code": 0,
+  "message": "ok",
+  "data": {"date": "2026-08-02", "status": "generating"}
+}
+```
+
+- 简报正在生成中 → 409，错误码 `2001`
+- 指定日期无采集数据 → 400，错误码 `1001`
+- 简报功能未启用 → 500，错误码 `5000`
+
+### 6.9 健康检查端点
 
 #### 存活检查
 
@@ -1097,7 +1194,8 @@ GET /ready
 ```json
 {
   "status": "ok",
-  "database": "connected"
+  "database": "connected",
+  "brief": {"enabled": true}
 }
 ```
 
@@ -1110,7 +1208,9 @@ GET /ready
 }
 ```
 
-### 6.9 统一错误格式
+- `brief.enabled`：简报功能启用状态，`LLM_API_KEY` 为空时为 `false`（该场景下数据库正常时仍返回 200）
+
+### 6.10 统一错误格式
 
 ```json
 {
@@ -1126,14 +1226,15 @@ GET /ready
 | 0 | 成功 |
 | 1001 | 通用参数错误 |
 | 1002 | 资源不存在 |
-| 2001 | 采集正在执行中 |
+| 1003 | 请求过于频繁（HTTP 429，限流触发） |
+| 2001 | 采集正在执行中 / 简报正在生成中 |
 | 2002 | 采集器 Key 未配置 |
 | 2003 | 采集记录不存在 |
 | 5001 | 数据库错误 |
 | 5002 | 外部 API 调用错误 |
 | 5000 | 通用服务器内部错误 |
 
-### 6.10 跨域配置
+### 6.11 跨域配置
 
 后端启用 CORS，允许前端 `http://localhost:3000` 访问。
 
@@ -1202,17 +1303,27 @@ GET /ready
 ### 8.1 权限设计
 
 本项目为单用户本地运行，简化权限设计：
-- **公开接口**: GET 类接口无需鉴权
-- **管理接口**: POST /api/v1/collect 通过 Bearer Token 鉴权（从环境变量 `ADMIN_TOKEN` 读取）
+- **公开接口**: GET 类接口无需鉴权（news、projects、languages、stats、collect/status、briefs 的 GET）
+- **管理接口**: `POST /api/v1/collect`、`POST /api/v1/briefs/regenerate` 通过 Bearer Token 鉴权（从环境变量 `ADMIN_TOKEN` 读取）
 - **安全失败**: `ADMIN_TOKEN` 缺失时，拒绝所有管理请求（返回 403），并在启动日志中明确提示
 
-### 8.2 敏感数据处理
+### 8.2 公开 API 限流
+
+公开只读接口默认不限流。设置 `RATE_LIMIT_RATE` 后启用基于令牌桶的全局限流：
+
+- 所有公开请求共享同一个令牌桶，`RATE_LIMIT_RATE` 控制令牌补充速率（请求/秒），`RATE_LIMIT_BURST` 控制桶容量（瞬时突发请求数，缺省取 RATE 四舍五入，最小 1）
+- 桶内令牌耗尽时返回 HTTP 429，响应体 `{"code":1003,"message":"请求过于频繁，请稍后重试"}`，并附带 `Retry-After` 头（`ceil(1/rate)`，下限 1）
+- 管理接口（`POST /api/v1/collect`、`POST /api/v1/briefs/regenerate`）与健康检查（`/healthz`、`/ready`）不受限流
+- 实现位于 `middleware/rate_limit.go`，基于 `golang.org/x/time/rate`，在 router 的 public 子组挂载
+- 全局单桶无法区分客户端：单个客户端打满会影响所有用户，可按需调大 rate/burst 缓解
+
+### 8.3 敏感数据处理
 
 - API Key（NewsAPI）仅存储在环境变量或 `.env` 文件中
 - `.env` 已加入 `.gitignore`，不会被提交
 - 数据库连接串通过环境变量配置
 
-### 8.3 数据安全
+### 8.4 数据安全
 
 - 所有数据为公开数据（新闻和 GitHub 公开项目）
 - 无用户隐私数据
@@ -1227,7 +1338,7 @@ GET /ready
 |------|---------|----------|
 | 新闻列表查询量大 | 低（单用户） | 无需特殊优化 |
 | 采集器网络请求慢 | 低 | 异步并行采集，设置超时 |
-| 数据库数据增长 | 低 | 按需清理旧数据 |
+| 数据库数据增长 | 低 | 定时任务按 `DATA_RETENTION_DAYS`（默认 30 天，`0` 永久保留）在每日采集后自动清理过期数据 |
 
 ### 9.2 缓存策略
 
@@ -1249,7 +1360,7 @@ GET /ready
 | 端点 | 用途 | 预期行为 |
 |------|------|----------|
 | GET /healthz | 进程存活检查 | 始终返回 200 |
-| GET /ready | 就绪检查（含 DB 连接验证） | DB 正常返回 200，异常返回 503 |
+| GET /ready | 就绪检查（含 DB 连接验证） | DB 正常返回 200，异常返回 503；响应含 `brief.enabled` 字段（`LLM_API_KEY` 为空时为 `false`，此时 DB 正常仍返回 200） |
 
 ---
 
@@ -1326,7 +1437,48 @@ Phase 6 (集成)            联调 + README
 
 ---
 
-## 十二、风险与应对
+## 十二、Docker Compose 部署
+
+生产部署采用 Docker Compose 一键编排全栈（Go 后端 + Nuxt 3 前端 + PostgreSQL + nginx），单命令启动、健康链依赖等待、数据卷持久化。
+
+### 12.1 服务组成
+
+| 服务 | 镜像 | 说明 |
+|------|------|------|
+| `postgres` | postgres:15-alpine | 数据库，`pgdata` 命名卷持久化，`pg_isready` healthcheck |
+| `backend` | 本地构建（`backend/Dockerfile`） | 多阶段构建（golang:1.25-alpine → 静态编译 alpine），GORM AutoMigrate |
+| `frontend` | 本地构建（`frontend/Dockerfile`） | 多阶段构建（node:22-alpine build → `.output` runtime） |
+| `nginx` | nginx:alpine | 统一入口：`/api/*` → backend:8088、`/` → frontend:3000、`location = /healthz` 直通 |
+
+依赖顺序由 `depends_on condition: service_healthy` 健康链保障：postgres → backend → frontend → nginx。
+
+### 12.2 配置注入
+
+- 根目录 `.env`（模板 `.env.example`）由 compose `environment` 全量插值注入各容器
+- `DOMAIN` 设置后 nginx 启用 443（`nginx/certs/fullchain.pem` + `privkey.pem`）并 80→443 跳转；证书缺失时 `entrypoint.sh` 降级为仅 80 服务
+- backend / frontend 的 `.dockerignore` 排除 `.env`，密钥不进入镜像
+- 后端 `LLM_API_KEY` 留空时简报功能自动关闭（`/ready` 返回 `brief.enabled=false`）
+
+### 12.3 数据持久化与迁移
+
+- 数据保存在 `pgdata` 命名卷，`docker compose down` 后重启数据仍在；`docker compose down -v` 才删除数据
+- 已有本地开发库时用 `scripts/migrate-pgdata.sh` 迁移：`pg_dump` 导出 → 落盘备份 → TRUNCATE → `pg_restore --clean --if-exists` → 行数对比校验（`--force` 幂等重跑）
+
+### 12.4 运维
+
+```bash
+docker compose up -d --build        # 一键构建并启动（按健康链等待）
+docker compose ps                   # 服务状态与健康检查
+docker compose logs -f backend      # 跟踪后端日志
+docker compose down                 # 停止（保留数据卷）
+docker compose up -d --build backend # 仅重建后端（改 .env 后生效）
+```
+
+对外访问统一走 nginx（默认 80）：`/api/*` 转发后端，其余路径转发前端（SSR）。管理接口（`POST /api/v1/collect`、`POST /api/v1/briefs/regenerate`）需 `ADMIN_TOKEN`（留空返回 403）。
+
+---
+
+## 十三、风险与应对
 
 | 风险 | 影响 | 概率 | 应对 |
 |------|------|------|------|
@@ -1339,13 +1491,13 @@ Phase 6 (集成)            联调 + README
 
 ---
 
-## 十三、未来扩展预留
+## 十四、未来扩展预留
 
 > 本章节说明已明确不进入 v1、但架构上已预留边界的扩展方向。与"将来再临时补"不同，本方案已在 domain 层定义了各个 bounded context 的边界接口和实体占位，后续扩展时只需在 infrastructure 层补充实现。
 
-### 13.1 v1 范围声明
+### 14.1 v1 范围声明
 
-v1 聚焦于 `content` + `collection` + `admin`（部分）三个 bounded context 的完整实现，**不实现**以下能力：
+v1 聚焦于 `content` + `collection` + `brief` + `admin`（部分）四个 bounded context 的完整实现，**不实现**以下能力：
 
 - Chat / 对话式交互
 - RAG（检索增强生成）
@@ -1353,25 +1505,30 @@ v1 聚焦于 `content` + `collection` + `admin`（部分）三个 bounded contex
 - 多用户 / 权限体系
 - 模型 API 管理
 
-### 13.2 架构现状
+### 14.2 架构现状
 
 ```
 domain/
 ├── content/    -- ✅ 完整实现：Article, Project, ArticleRepository, ProjectRepository
 ├── collection/ -- ✅ 完整实现：CollectionRun, SourceResult, CollectedArticle, CollectedProject,
 │                  RunRepository, ArticleCollector, ProjectCollector
+├── brief/      -- ✅ 完整实现：Brief（3 态 generating/succeeded/failed）、BriefRepository、BriefGenerator
+├── llm/        -- ✅ 完整实现：LLMPort 通用端口（LLMRequest/LLMResponse/Message 值对象）
 ├── knowledge/  -- 🚧 边界接口：Document, DocumentRepository, Retriever（v1 不实现业务逻辑）
 └── chat/       -- 🚧 边界接口：Conversation, Message, Citation, ConversationRepository,
-                  MessageRepository, LLMPort（v1 不实现业务逻辑）
+                  MessageRepository（v1 不实现业务逻辑）
 
 application/
 ├── content/    -- ✅ ArticleService, ProjectService
 ├── collection/ -- ✅ CollectService（含 atomic 锁、TransactionManager 端口）
+├── brief/      -- ✅ BriefService（atomic 并发锁 + 4 类 top 10 + LLM 重试 3 次 + 孤儿覆盖）
 └── ...future: knowledge/, chat/
 
 infrastructure/
 ├── persistence/postgres/ -- ✅ 含 TransactionManager 实现
-└── ...future: llm/
+├── collector/{arxiv,hackernews,newsapi,githubtrending}/ -- ✅ 数据源适配器
+├── cron/                 -- ✅ robfig/cron 定时调度（双 job：采集 + 简报）
+└── llm/                  -- ✅ OpenAI-compatible HTTP 客户端（标准库实现，可切换供应商）
 ```
 
 当需要扩展 Chat/RAG 时，新增代码集中在 infrastructure 和 application 层：
@@ -1383,7 +1540,7 @@ infrastructure/
 | `application/knowledge/` | 索引、检索用例 |
 | `application/chat/` | 对话、消息用例 |
 
-### 13.3 内容模型与知识模型的关系
+### 14.3 内容模型与知识模型的关系
 
 当前 `articles` / `projects` 是展示模型。RAG 知识模型需要单独的 `documents` 表统一承载可检索内容：
 
@@ -1399,13 +1556,13 @@ infrastructure/
 
 **关键约束**：采集写入 `articles`/`projects` 后，由异步索引任务写入 `documents`/`chunks`/`embeddings`，**不在采集事务中同步做 embedding**。
 
-### 13.4 对当前实现的约束
+### 14.4 对当前实现的约束
 
-- 本期代码不依赖任何 LLM / RAG 组件
+- 简报功能已引入 LLM 依赖（`infrastructure/llm/`，OpenAI-compatible 客户端），`LLM_API_KEY` 为空时简报功能自动关闭
 - 不引入 pgvector 或任何向量数据库依赖
 - 数据库 schema 中不与未来表名冲突（不使用 `documents`、`conversations` 等作为 v1 表名）
 
-### 13.5 Chat API 流式响应预留
+### 14.5 Chat API 流式响应预留
 
 若后续实现聊天，API 设计建议：
 
@@ -1416,7 +1573,7 @@ infrastructure/
 
 本地项目使用 SSE 比 WebSocket 实现成本更低，与 Nuxt 3 的 `EventSource` 集成良好。
 
-### 13.6 权限扩展方向
+### 14.6 权限扩展方向
 
 当前 `ADMIN_TOKEN` 仅覆盖管理操作。后续增加 chat 功能时：
 
@@ -1426,15 +1583,17 @@ infrastructure/
 
 ---
 
-## 十四、待确认问题
+## 十五、待确认问题
 
-1. **NewsAPI Key**: 是否需要配置 NewsAPI Key？如无可用 Key，是否直接跳过该源？
-2. **采集范围**: ArXiv 采集哪些分类为主？cs.AI / cs.LG / cs.CL 全部采集还是默认 cs.AI？
-3. **GitHub Trending**: 是否需要按语言筛选 AI 相关项目，还是显示全部 Trending 项目？
-4. **数据留存**: 数据库保留多久的数据？建议 30 天，是否需要调整？
-5. **前端 Mock**: 前端开发阶段是否先用 Mock 数据开发，等后端接口就绪后切换？
-6. **Go 版本**: Go 1.22+ 是否 OK？（建议使用最新稳定版）
-7. **ADMIN_TOKEN 策略**: 手动触发 API 的 Token 由启动时随机生成并在日志输出，还是由用户在 `.env` 中预设？
-8. **前端 Mock 工具**: 如前端使用 Mock，是否使用 MSW 或 Nuxt mock 插件，还是简单手写假数据？
-9. **需求变更流程**: 开发过程中 owner 提出新需求（如增加 RSS 订阅），变更流程如何？（建议：新需求开新 issue 单独处理，不影响当前 scope）
-10. **采集失败告警**: 当前仅记录日志。连续 N 天采集失败时，是否需要某种通知机制？
+> 以下问题多数已由实现决策回答（标注 ✅）；仅保留仍开放的问题（标注 ⏳）。
+
+1. ✅ **NewsAPI Key**: 未配置时静默跳过该源（采集器运行时检查）
+2. ✅ **采集范围**: ArXiv 采集 `cat:cs.AI + cat:cs.LG + cat:cs.CL` 三个分类，按提交时间倒序取 50 条
+3. ✅ **GitHub Trending**: 采集全部 Trending 项目，语言仅作为字段记录（不做 AI 相关筛选）
+4. ✅ **数据留存**: 默认保留 30 天，`DATA_RETENTION_DAYS` 可配置（`0` 永久保留），定时任务自动清理
+5. ✅ **前端 Mock**: 前端默认 mock 模式开发，`NUXT_PUBLIC_USE_MOCK=false` 切换真实 API
+6. ✅ **Go 版本**: Go 1.22+（Dockerfile 构建镜像 golang:1.25-alpine）
+7. ✅ **ADMIN_TOKEN 策略**: 由用户在 `.env` 中预设，缺失时管理接口返回 403
+8. ✅ **前端 Mock 工具**: 手写假数据（`useMockData.ts`，内置 30 条新闻 + 20 个项目），未引入 MSW
+9. ⏳ **需求变更流程**: 开发过程中 owner 提出新需求（如增加 RSS 订阅），变更流程如何？（建议：新需求开新 issue 单独处理，不影响当前 scope）
+10. ⏳ **采集失败告警**: 当前仅记录日志。连续 N 天采集失败时，是否需要某种通知机制？

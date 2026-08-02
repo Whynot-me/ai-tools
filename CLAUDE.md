@@ -6,7 +6,7 @@
 
 ```bash
 # 后端
-cd backend && go run ./cmd/server/      # 启动后端服务（端口 8080）
+cd backend && go run ./cmd/server/      # 启动后端服务（端口 8088）
 cd backend && go build ./...            # 编译后端
 cd backend && go vet ./...              # 后端静态检查
 
@@ -21,25 +21,44 @@ docker start ainews-postgres            # 启动 PostgreSQL
 docker exec -it ainews-postgres psql -U postgres -d ainews  # 查询数据库
 
 # 手动触发采集
-curl -X POST http://localhost:8080/api/v1/collect -H "Authorization: Bearer dev-token"
+curl -X POST http://localhost:8088/api/v1/collect -H "Authorization: Bearer dev-token"
 
 # 查看采集状态
-curl -s "http://localhost:8080/api/v1/collect/status?run_id=<id>" | jq .
-curl -s http://localhost:8080/api/v1/stats | jq .
+curl -s "http://localhost:8088/api/v1/collect/status?run_id=<id>" | jq .
+curl -s http://localhost:8088/api/v1/stats | jq .
 
 # 简报相关
-curl -s http://localhost:8080/api/v1/briefs/today | jq .           # 查当天简报
-curl -s "http://localhost:8080/api/v1/briefs?date=2026-07-26" | jq . # 指定日期
-curl -s "http://localhost:8080/api/v1/briefs?page=1&page_size=5" | jq . # 历史列表
-curl -s -X POST "http://localhost:8080/api/v1/briefs/regenerate?date=2026-07-26" \
+curl -s http://localhost:8088/api/v1/briefs/today | jq .           # 查当天简报
+curl -s "http://localhost:8088/api/v1/briefs?date=2026-07-26" | jq . # 指定日期
+curl -s "http://localhost:8088/api/v1/briefs?page=1&page_size=5" | jq . # 历史列表
+curl -s -X POST "http://localhost:8088/api/v1/briefs/regenerate?date=2026-07-26" \
   -H "Authorization: Bearer dev-token"                              # 手动重生成
 
 # 一键启动
 ./start.sh
 
 # 配置检查
-curl -s http://localhost:8080/ready | jq .   # 查看完整健康状态（含 brief 启用状态）
+curl -s http://localhost:8088/ready | jq .   # 查看完整健康状态（含 brief 启用状态）
 ```
+
+## Docker Compose 部署（推荐）
+
+生产部署推荐使用 Docker Compose 一键编排（PostgreSQL + 后端 + 前端 + nginx 四服务）。所有配置在仓库根目录 `.env`（模板 `.env.example`）：
+
+```bash
+cp .env.example .env        # 编辑密码、域名、ADMIN_TOKEN、API Key 等
+docker compose up -d --build   # 一键构建并启动（健康链 postgres → backend → frontend）
+
+curl -s http://localhost/healthz     # 期望 OK
+curl -s http://localhost/ready       # 数据库连通、brief 启用状态
+docker compose logs -f backend       # 跟踪后端日志
+docker compose down                  # 停止（保留 pgdata 数据卷）
+docker compose down -v               # 停止并删除数据卷（慎用）
+```
+
+- 对外访问统一走 nginx：`/api/*` 转发到后端，其余路径转发到前端（SSR）
+- 数据保存在 `pgdata` 命名卷，down/up 后数据仍在
+- TLS：根目录 `nginx/certs/` 放入 `fullchain.pem` 与 `privkey.pem`、`.env` 设置 `DOMAIN` 后启用 443；证书缺失自动降级仅 80
 
 ## 架构总览
 
@@ -126,9 +145,13 @@ frontend/
 
 | 变量 | 说明 |
 |------|------|
+| `ADMIN_TOKEN` | 管理接口 Bearer Token（`POST /api/v1/collect`、`POST /api/v1/briefs/regenerate`） |
+| `NEWSAPI_KEY` | NewsAPI 密钥（为空则静默跳过 NewsAPI 源） |
+| `DATA_RETENTION_DAYS` | 采集数据保留天数（默认 30，`0` 为永久保留） |
 | `LLM_API_KEY` | LLM API Key，为空时简报禁用 |
 | `LLM_BASE_URL` | LLM 端点（OpenAI-compatible） |
 | `LLM_MODEL` | 模型名（如 deepseek-v4-pro / gpt-4o-mini） |
+| `LLM_TIMEOUT` | LLM 请求超时（默认 60s） |
 | `COLLECT_CRON_SPEC` | 采集 cron spec（默认 `0 9 * * *`） |
 | `BRIEF_CRON_SPEC` | 简报 cron spec（默认 `30 9 * * *`） |
 | `TIMEZONE` | 应用时区（默认 Asia/Shanghai） |
