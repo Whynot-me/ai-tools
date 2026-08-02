@@ -66,7 +66,7 @@ interfaces/http (Gin) → application → domain ← infrastructure (GORM, 采�
   - `persistence/postgres/` — GORM 仓储实现 + 事务管理器
   - `cron/` — robfig/cron 定时调度（双 job：采集 + 简报，均可配置 cron spec）
   - `llm/` — 通用 OpenAI-compatible HTTP 客户端（标准库实现，可切换供应商）
-- **interfaces/http/**: Gin 处理器、中间件（CORS、Bearer Token 鉴权）
+- **interfaces/http/**: Gin 处理器、中间件（CORS、Bearer Token 鉴权、RateLimit 令牌桶限流）
 - **bootstrap/**: `app.go` 手工 DI 组装
 
 ### 前端（Nuxt 3）
@@ -100,6 +100,15 @@ frontend/
 - **管理接口**：`POST /api/v1/briefs/regenerate?date=`（Bearer Token，异步 202）
 - **LLM 未配置**：简报功能自动关闭，`/ready` 暴露 brief.enabled=false
 
+### 公开 API 限流
+
+公开只读接口默认不限流。设置 `RATE_LIMIT_RATE` 后启用基于令牌桶的全局限流：
+
+- **全局单桶**：所有公开请求共享同一个令牌桶，`RATE_LIMIT_RATE` 控制补充速率，`RATE_LIMIT_BURST` 控制瞬时突发容量（缺省取 RATE 四舍五入，最小 1）
+- **429 语义**：桶耗尽时返回 429，body 为 `{"code":1003,"message":"请求过于频繁，请稍后重试"}`，附带 `Retry-After` 头（`ceil(1/rate)`，下限 1）
+- **豁免**：管理接口（`POST /api/v1/collect`、`POST /api/v1/briefs/regenerate`）与健康检查（`/healthz`、`/ready`）不受限流
+- 限流中间件在 router 的 public 子组挂载（`rate_limit.go`，基于 `golang.org/x/time/rate`），仅作用于公开只读端点
+
 ### 关键设计
 
 - 采集器通过 goroutine 并行执行；`sync/atomic` 互斥锁防止重复采集
@@ -123,3 +132,5 @@ frontend/
 | `COLLECT_CRON_SPEC` | 采集 cron spec（默认 `0 9 * * *`） |
 | `BRIEF_CRON_SPEC` | 简报 cron spec（默认 `30 9 * * *`） |
 | `TIMEZONE` | 应用时区（默认 Asia/Shanghai） |
+| `RATE_LIMIT_RATE` | 公开 API 限流令牌补充速率（请求/秒），为空 / ≤0 / 非数字时限流关闭 |
+| `RATE_LIMIT_BURST` | 令牌桶容量（瞬时突发请求数），缺省取 RATE 四舍五入，最小 1 |
