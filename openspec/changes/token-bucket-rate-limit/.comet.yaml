@@ -1,5 +1,5 @@
 workflow: full
-phase: build
+phase: verify
 context_compression: off
 build_mode: subagent-driven-development
 build_pause: null
@@ -7,7 +7,7 @@ subagent_dispatch: confirmed
 tdd_mode: tdd
 review_mode: standard
 isolation: branch
-verify_mode: null
+verify_mode: full
 auto_transition: true
 base_ref: 89e731b1493ce0a4fd83a47ca8b9720ad5ed2e8a
 design_doc: docs/superpowers/specs/2026-08-02-token-bucket-rate-limit-design.md
@@ -20,3 +20,5 @@ verified_at: null
 archived: false
 handoff_context: openspec/changes/token-bucket-rate-limit/.comet/handoff/design-context.json
 handoff_hash: 511421d83e518e48b152863671263b98b6f311b03181b2a1a8603097be7c48f9
+build_command: go -C backend build ./...
+verify_command: go -C backend test ./internal/interfaces/http/... ./internal/shared/... ./internal/bootstrap/... ./cmd/server/...

@@ -57,3 +57,29 @@
 - 提交: 6f7b90c（`docs: document rate limit env vars and behavior`，2 files +14）
 - 验证: plan Task 5 Steps 1-4 勾选；tasks.md 5.1/5.2 task-checkoff PASS；diff 与 brief 逐字核对一致
 - 状态: DONE（纯文档任务，锚点校验通过：.env.example 在 DATA_RETENTION_DAYS 之后、README 表格在 LLM_TIMEOUT 之后、## 公开 API 限流 位于 ## 每日简报 与 ## Mock 模式 之间；工作区干净）
+
+## 最终全分支审查 — done
+
+- 审查包: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/review-0dbb6e9..5db7aaa.diff
+- 审查者: opus；结论: Ready to merge: With fixes
+- 发现: 2 Important 测试缺口 + 4 Minor
+
+## 最终审查修复轮 — done
+
+- 提交: 82fc051（`test: lock Retry-After and admin exemption coverage per final review`，3 files +86/-3）
+- report: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/final-review-fix-report.md
+- 修复: Retry-After 精确断言（rate=0.3→4 锁定 ceil，非审查建议的 3——ceil(3.333)=4）、regenerate 管理豁免测试、burst 回退下限 1 承重用例、go mod tidy x/time direct、message 精确断言；实现文件零改动
+- RED/GREEN: 三处瞬态破坏实现证明 RED、恢复后 GREEN
+
+## Scoped 重审 — done（批准）
+
+- 审查包: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/review-5db7aaa..82fc051.diff
+- 审查者: haiku；结论: 批准修复轮（spec ✅ + 质量 ✅）；重审者独立突变验证 RED 证据真实可信
+- minor (deferred): 既有 TestRateLimit_RetryAfterHeader >=1 弱断言冗余但无害，未删
+
+## 剩余 Minor 裁定（全部 deferred，记录不修）
+
+- go.mod x/time indirect — 修复轮已修复
+- float→int 转换注释 — 既有注释已覆盖，不改
+- message 弱断言 — 已收紧
+- config_test.go ListenAddr :8088 vs CLAUDE.md 8080 — 预存在不一致，非本 change 引入，留后续
