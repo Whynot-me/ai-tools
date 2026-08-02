@@ -51,8 +51,12 @@
 
 ## Task 6: .env.example
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 5.1
+- 提交: 79189e4
+- implementer agentId: a422664267beee8c4
+- 定向验证: 协调者逐行比对 37 行 .env.example 与 brief 代码块逐字一致；implementer 报告 `cp .env.example .env && docker compose config --quiet` exit=0、`rm -f .env` 后 git status 仅 `?? .env.example`（gitignore 生效）
+- task-checkoff: PASS（plan Step 1/2 cmd 验证 + Step 3 因 `**Step 3: Commit**` 文本重复 [Task 5/6/7 三处] 用上下文 grep 验证第 670 行为 `- [x]`；openspec 5.1 cmd PASS）
 
 ## Task 7: migrate-pgdata.sh
 

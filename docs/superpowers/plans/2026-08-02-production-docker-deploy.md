@@ -614,7 +614,7 @@ git commit -m "feat: add docker compose orchestration for 4 services"
 - `SSL_CERT_PATH`/`SSL_KEY_PATH` 为**容器内路径**（设计偏差 #3），默认指向 `/etc/nginx/ssl/` 挂载点，证书放 `./nginx/certs/`
 - 敏感变量（ADMIN_TOKEN/NEWSAPI_KEY/LLM_API_KEY）留空 + 注释说明；RATE_LIMIT_* 与 CRON 注释掉（空则后端默认关闭/默认值，compose `:-` 兜底）
 
-- [ ] **Step 1: 创建根目录 `.env.example`**
+- [x] **Step 1: 创建根目录 `.env.example`**
 
 ```bash
 # ===== 域名与 TLS =====
@@ -655,7 +655,7 @@ LLM_TIMEOUT=60s
 # RATE_LIMIT_BURST=1
 ```
 
-- [ ] **Step 2: 验证 compose 变量引用闭环**
+- [x] **Step 2: 验证 compose 变量引用闭环**
 
 Run:
 ```bash
@@ -667,7 +667,7 @@ Expected: `exit=0`（.env 全部变量可被 compose 解析）。随后移除临
 `rm -f .env && git status --short`
 Expected: `.env` 未被 git 跟踪（gitignore 生效），工作区仅显示 `.env.example` 新增
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add .env.example
