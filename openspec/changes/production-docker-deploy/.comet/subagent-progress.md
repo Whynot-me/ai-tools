@@ -38,7 +38,7 @@
 - 提交: 338b431
 - implementer agentId: a5374351e59519264
 - 定向验证: 4 个文件与计划逐字一致；`sh -n` SYNTAX-OK；envsubst 冒烟确认 `${DOMAIN}/${SSL_CERT_PATH}/${SSL_KEY_PATH}` 正确替换、`$host`/`$request_uri` 原样保留；entrypoint.sh 模式 100755（brief 未列但 Task 5 bind-mount 直接执行所需）
-- task-checkoff: PASS（plan 6 个 Step + openspec 4.1/4.3），进度提交待定
+- task-checkoff: PASS（plan 6 个 Step + openspec 4.1/4.3）；plan Step 6 因 `**Step 6: Commit**` 文本重复（Task 2 第 209 行 / Task 4 第 463 行）无法用 cmd_task_checkoff（total=2），改用上下文感知 grep 验证第 463 行为 `- [x]`；openspec 4.1/4.3 单独 checkoff PASS；checkoff 提交 c52e8c6
 
 ## Task 5: docker-compose.yml
 
