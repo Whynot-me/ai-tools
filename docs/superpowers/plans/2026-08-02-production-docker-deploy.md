@@ -169,13 +169,13 @@ git commit -m "build: add multi-stage Dockerfile for Go backend"
   2. 新增顶层 `routeRules: { '/api/**': { proxy: 'http://backend:8088/api/**' } }`
 - 此 task 与 Dockerfile 无依赖，可先做（Task 3 的 frontend Dockerfile 构建验证会用到它）
 
-- [ ] **Step 1: 读取 `frontend/nuxt.config.ts` 当前内容**
+- [x] **Step 1: 读取 `frontend/nuxt.config.ts` 当前内容**
 
 ```bash
 sed -n '1,80p' frontend/nuxt.config.ts
 ```
 
-- [ ] **Step 2: 修改 `runtimeConfig.public.apiBase` 为 `??`**
+- [x] **Step 2: 修改 `runtimeConfig.public.apiBase` 为 `??`**
 
 将 `apiBase: process.env.NUXT_PUBLIC_API_BASE || 'http://localhost:8080'` 改为：
 
@@ -183,7 +183,7 @@ sed -n '1,80p' frontend/nuxt.config.ts
 apiBase: process.env.NUXT_PUBLIC_API_BASE ?? 'http://localhost:8080',
 ```
 
-- [ ] **Step 3: 新增 `routeRules` 代理**
+- [x] **Step 3: 新增 `routeRules` 代理**
 
 在 `export default defineNuxtConfig({...})` 内增加顶层字段（与 `runtimeConfig`、`css` 同级）：
 
@@ -193,20 +193,20 @@ routeRules: {
 },
 ```
 
-- [ ] **Step 4: 修改后检查 `frontend/nuxt.config.ts` 完整配置块**
+- [x] **Step 4: 修改后检查 `frontend/nuxt.config.ts` 完整配置块**
 
 ```bash
 sed -n '1,90p' frontend/nuxt.config.ts
 ```
 Expected: `routeRules` 存在且 `apiBase` 为 `??` 写法
 
-- [ ] **Step 5: 类型/语法校验**
+- [x] **Step 5: 类型/语法校验**
 
 Run: `cd frontend && npx nuxt typecheck 2>&1 | tail -5`（若 typecheck 命令不在 scripts 中，则执行 `npx nuxi build` 太长，改用 `node -e "require('./nuxt.config.ts')"` 不适用——直接以 `npx nuxi build` 作为 Task 3 的完整验证）
 Run: `cd frontend && npx vitest run 2>&1 | tail -5`
 Expected: 现有测试全绿（本修改不影响 useApi mock/real 逻辑；若失败需确认是预存在失败）
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add frontend/nuxt.config.ts

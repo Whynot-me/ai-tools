@@ -11,11 +11,16 @@
 - 提交: 8146c7240746af84a4aec12edadf732c5a456d99
 - implementer agentId: a51e086ddc7264b1a
 - 定向验证: backend/Dockerfile 与 backend/.dockerignore 与计划逐字一致；`go build ./...` exit 0；docker 镜像构建成功，.env 未进入镜像
+- task-checkoff: PASS（plan 5 个 Step + openspec 1.1/1.2），进度提交 eabeb16
 
 ## Task 2: 前端 SSR 连通（nuxt.config.ts）
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 2.3
+- 提交: 4188a285c51f74207f67ea418fbd1154437fcd12
+- implementer agentId: a2b53731f376f3188
+- 定向验证: diff 与计划逐字一致（`||`→`??` + routeRules `/api/**`→backend:8088）；vitest 修改前后 43 测试全绿
+- task-checkoff: PASS（plan 6 个 Step + openspec 2.3）
 
 ## Task 3: frontend 镜像（Dockerfile + .dockerignore）
 
