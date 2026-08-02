@@ -173,6 +173,25 @@ func TestRouter_AdminEndpoint_NotRateLimited(t *testing.T) {
 	}
 }
 
+// TestRouter_AdminRegenerate_NotRateLimited verifies POST /api/v1/briefs/regenerate
+// is never rate-limited even with rate limiting enabled and the burst exhausted;
+// it sits in the admin group and is handled by auth + business logic instead.
+func TestRouter_AdminRegenerate_NotRateLimited(t *testing.T) {
+	t.Setenv("ADMIN_TOKEN", "test-token")
+	cfg := &shared.Config{RateLimitRate: 10, RateLimitBurst: 2}
+	e := newRouterEngine(middleware.RateLimit(cfg))
+
+	for i := 0; i < 10; i++ {
+		w := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/briefs/regenerate", nil)
+		req.Header.Set("Authorization", "Bearer test-token")
+		e.ServeHTTP(w, req)
+		if w.Code == http.StatusTooManyRequests {
+			t.Fatalf("regenerate 第 %d 次请求不应被限流 (429)", i+1)
+		}
+	}
+}
+
 // TestRouter_Healthz_NotRateLimited verifies /healthz (outside /api/v1) is
 // never rate-limited.
 func TestRouter_Healthz_NotRateLimited(t *testing.T) {

@@ -72,8 +72,8 @@ func TestRateLimit_ResponseBody(t *testing.T) {
 	if errResp.Code != shared.CodeTooManyRequests {
 		t.Errorf("code = %d, want %d", errResp.Code, shared.CodeTooManyRequests)
 	}
-	if errResp.Message == "" {
-		t.Error("message 不应为空")
+	if errResp.Message != "请求过于频繁，请稍后重试" {
+		t.Errorf("message = %q, want %q", errResp.Message, "请求过于频繁，请稍后重试")
 	}
 }
 
@@ -93,6 +93,41 @@ func TestRateLimit_RetryAfterHeader(t *testing.T) {
 	}
 	if secs < 1 {
 		t.Errorf("Retry-After = %d, want >= 1", secs)
+	}
+}
+
+// TestRateLimit_RetryAfter_CeilFormula locks the exact Retry-After semantics:
+// the header must equal ceil(1/rate) (with a floor of 1). rate=0.3 also
+// distinguishes ceil from round (ceil(3.333)=4, round=3) and from floor.
+func TestRateLimit_RetryAfter_CeilFormula(t *testing.T) {
+	cases := []struct {
+		name      string
+		rate      float64
+		wantRetry int
+	}{
+		{name: "rate=0.5 -> ceil(2.0)=2", rate: 0.5, wantRetry: 2},
+		{name: "rate=0.3 -> ceil(3.333)=4", rate: 0.3, wantRetry: 4},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newRateLimitEngine(&shared.Config{RateLimitRate: tc.rate, RateLimitBurst: 1})
+
+			recs := serveN(e, 2)
+			if recs[0].Code != http.StatusOK {
+				t.Fatalf("第 1 个请求 = %d, want 200", recs[0].Code)
+			}
+			if recs[1].Code != http.StatusTooManyRequests {
+				t.Fatalf("第 2 个请求 = %d, want 429", recs[1].Code)
+			}
+			h := recs[1].Header().Get("Retry-After")
+			secs, err := strconv.Atoi(h)
+			if err != nil {
+				t.Fatalf("Retry-After = %q, 非整数: %v", h, err)
+			}
+			if secs != tc.wantRetry {
+				t.Errorf("Retry-After = %d, want %d (ceil(1/%v))", secs, tc.wantRetry, tc.rate)
+			}
+		})
 	}
 }
 
@@ -122,5 +157,34 @@ func TestRateLimit_BurstDefault_FromRate(t *testing.T) {
 	}
 	if recs[10].Code != http.StatusTooManyRequests {
 		t.Errorf("第 11 个请求 = %d, want 429（桶容量应回退为 10）", recs[10].Code)
+	}
+}
+
+// TestRateLimit_BurstDefault_Floor1 verifies the burst fallback floor: when
+// Burst is unset (<= 0) the bucket capacity becomes max(1, round(rate)). The
+// rate=0.3 case is load-bearing for the "最小 1" clamp: round(0.3)=0, so the
+// floor must kick in to give a bucket of exactly one token — the first request
+// is allowed and the second is rejected with 429. (rate=0.5 is included as the
+// reviewer-suggested case; there round(0.5)=1 already, so the clamp is a no-op.)
+func TestRateLimit_BurstDefault_Floor1(t *testing.T) {
+	cases := []struct {
+		name string
+		rate float64
+	}{
+		{name: "rate=0.5 -> round(0.5)=1, clamp no-op", rate: 0.5},
+		{name: "rate=0.3 -> round(0.3)=0, clamped to 1", rate: 0.3},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newRateLimitEngine(&shared.Config{RateLimitRate: tc.rate}) // Burst = 0, rate < 1
+
+			recs := serveN(e, 2)
+			if recs[0].Code != http.StatusOK {
+				t.Errorf("桶容量回退为 1 时第 1 个请求 = %d, want 200", recs[0].Code)
+			}
+			if recs[1].Code != http.StatusTooManyRequests {
+				t.Errorf("桶容量回退为 1 时第 2 个请求 = %d, want 429", recs[1].Code)
+			}
+		})
 	}
 }
