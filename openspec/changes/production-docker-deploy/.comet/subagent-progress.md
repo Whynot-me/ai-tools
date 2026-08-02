@@ -42,8 +42,12 @@
 
 ## Task 5: docker-compose.yml
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 3.1-3.4 / 4.2
+- 提交: e00c53c
+- implementer agentId: a1f8e483d73d53f2c
+- 定向验证: 协调者逐行比对 85 行 docker-compose.yml 与 brief 代码块逐字一致（含注释）；`docker compose config --quiet` exit 0、`--services` 恰好 4 行、`condition: service_healthy` 3 次 + `pgdata`/`LISTEN_ADDR: :8088`/`NUXT_PUBLIC_*` 均存在（implementer 报告）
+- task-checkoff: PASS（plan Step 1/2 cmd 验证 + Step 3 因 `**Step 3: Commit**` 文本重复 [Task 5/6/7 三处] 用 grep 验证第 592 行为 `- [x]`；openspec 3.1-3.4/4.2 全部 cmd PASS）
 
 ## Task 6: .env.example
 

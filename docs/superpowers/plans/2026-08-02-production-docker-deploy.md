@@ -488,7 +488,7 @@ git commit -m "feat: add nginx entrypoint with TLS template selection and proxy 
 - nginx `entrypoint: ["/entrypoint.sh"]` 覆盖镜像默认 entrypoint，挂载三个配置文件 + `./nginx/certs:/etc/nginx/ssl:ro`
 - frontend `build.args` 显式传 `NUXT_PUBLIC_API_BASE: ""`、`NUXT_PUBLIC_USE_MOCK: "false"`
 
-- [ ] **Step 1: 创建根目录 `docker-compose.yml`**
+- [x] **Step 1: 创建根目录 `docker-compose.yml`**
 
 ```yaml
 services:
@@ -578,7 +578,7 @@ volumes:
   pgdata:
 ```
 
-- [ ] **Step 2: 编排合法性校验**
+- [x] **Step 2: 编排合法性校验**
 
 Run: `docker compose config --quiet`
 Expected: exit 0 无输出（校验 YAML、依赖链、卷挂载、env 引用合法）
@@ -589,7 +589,7 @@ Expected: 输出 `backend`、`frontend`、`nginx`、`postgres` 四行
 Run: `docker compose config | grep -E 'condition:|pgdata|LISTEN_ADDR|NUXT_PUBLIC'`
 Expected: `condition: service_healthy` 出现 3 次（postgres→backend、backend→frontend、frontend→nginx）；`pgdata`、`LISTEN_ADDR: ':8088'`、`NUXT_PUBLIC_API_BASE` 均存在
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docker-compose.yml
