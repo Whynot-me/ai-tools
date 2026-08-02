@@ -24,8 +24,12 @@
 
 ## Task 3: frontend 镜像（Dockerfile + .dockerignore）
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 2.1 / 2.2
+- 提交: 034f10e
+- implementer agentId: a8b859387103418b4
+- 定向验证: frontend/Dockerfile 与 frontend/.dockerignore 与计划逐字一致；docker build 退出码 0（npm run build 通过，含 Task 2 routeRules）；`.output/server/index.mjs` 存在；客户端 bundle 内联 `"apiBase": ""` / `"useMock": false`，`http://localhost:8080` 回退串 0 次；冒烟监听 0.0.0.0:3000 首页 200
+- task-checkoff: PASS（plan 4 个 Step + openspec 2.1/2.2），进度提交待定
 
 ## Task 4: nginx 配置与 TLS
 

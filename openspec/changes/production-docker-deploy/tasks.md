@@ -5,8 +5,8 @@
 
 ## 2. 前端镜像与 SSR 连通
 
-- [ ] 2.1 编写 `frontend/Dockerfile`（node:22-alpine 安装依赖 → nuxt build → node 运行 .output SSR）
-- [ ] 2.2 编写 `frontend/.dockerignore`（排除 node_modules、.output、测试等）
+- [x] 2.1 编写 `frontend/Dockerfile`（node:22-alpine 安装依赖 → nuxt build → node 运行 .output SSR）
+- [x] 2.2 编写 `frontend/.dockerignore`（排除 node_modules、.output、测试等）
 - [x] 2.3 修改 `frontend/nuxt.config.ts`：新增 `routeRules` 将 `/api/**` 代理到 `http://backend:8088/api/**`
 
 ## 3. Compose 编排

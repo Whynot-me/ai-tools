@@ -233,7 +233,7 @@ git commit -m "feat: add nitro routeRules api proxy and fix apiBase empty-string
 - runtime 阶段必须绑定 `HOST=0.0.0.0`（设计偏差 #5），nginx 才能经 `frontend:3000` 访问
 - `.dockerignore` 排除 `node_modules`、`.output`、`.nuxt`、`__tests__`、`.env` 等
 
-- [ ] **Step 1: 创建 `frontend/Dockerfile`**
+- [x] **Step 1: 创建 `frontend/Dockerfile`**
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -276,7 +276,7 @@ EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]
 ```
 
-- [ ] **Step 2: 创建 `frontend/.dockerignore`**
+- [x] **Step 2: 创建 `frontend/.dockerignore`**
 
 ```
 .git
@@ -297,14 +297,14 @@ __tests__
 openspec
 ```
 
-- [ ] **Step 3: 构建镜像验证**
+- [x] **Step 3: 构建镜像验证**
 
 Run: `docker build -t ainews-frontend:test ./frontend`
 Expected: 构建成功（`npm run build` 即 `nuxt build` 通过，含 Task 2 的 routeRules）。确认产物与配置内联：
 `docker run --rm --entrypoint sh ainews-frontend:test -c "ls .output/server/index.mjs && grep -rl 'http://localhost:8080' .output/public/_nuxt 2>/dev/null | head -1 || echo 'NO-FALLBACK-STRING'"`
 Expected: `index.mjs` 存在；客户端 bundle 中**无** `http://localhost:8080` 回退串（`||` 已改 `??` 且 ARG 传入空串，输出 `NO-FALLBACK-STRING`）——若仍含该串说明 ARG/ENV 未生效，必须排查
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add frontend/Dockerfile frontend/.dockerignore
