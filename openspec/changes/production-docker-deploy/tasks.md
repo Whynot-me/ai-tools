@@ -18,9 +18,9 @@
 
 ## 4. nginx 统一入口与 TLS
 
-- [ ] 4.1 编写 nginx 配置（或模板）：`/api/` → backend:8088，其余 → frontend:3000，`/healthz` 直通
+- [x] 4.1 编写 nginx 配置（或模板）：`/api/` → backend:8088，其余 → frontend:3000，`/healthz` 直通
 - [ ] 4.2 nginx 服务：80/443 端口映射，server_name 与证书路径经 `.env`（`DOMAIN`、`SSL_CERT_PATH`、`SSL_KEY_PATH`）注入
-- [ ] 4.3 HTTP 80 → HTTPS 443 301 重定向（证书缺失时降级为仅 80，不影响启动）
+- [x] 4.3 HTTP 80 → HTTPS 443 301 重定向（证书缺失时降级为仅 80，不影响启动）
 
 ## 5. 配置与数据迁移
 

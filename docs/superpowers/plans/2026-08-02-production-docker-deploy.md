@@ -334,7 +334,7 @@ git commit -m "build: add multi-stage Dockerfile for Nuxt frontend"
 - https 模板：`listen 443 ssl; http2 on;` + 80 → 443 301 重定向
 - 证书路径为**容器内路径**（设计偏差 #3），宿主机证书目录 `./nginx/certs` 挂载到 `/etc/nginx/ssl:ro`（Task 5 定义挂载）
 
-- [ ] **Step 1: 创建 `nginx/entrypoint.sh`**
+- [x] **Step 1: 创建 `nginx/entrypoint.sh`**
 
 ```bash
 #!/bin/sh
@@ -361,7 +361,7 @@ envsubst '${DOMAIN} ${SSL_CERT_PATH} ${SSL_KEY_PATH}' < "${TEMPLATE}" > /etc/ngi
 exec nginx -g 'daemon off;'
 ```
 
-- [ ] **Step 2: 创建 `nginx/nginx-http.conf.template`（仅 80）**
+- [x] **Step 2: 创建 `nginx/nginx-http.conf.template`（仅 80）**
 
 ```nginx
 server {
@@ -395,7 +395,7 @@ server {
 }
 ```
 
-- [ ] **Step 3: 创建 `nginx/nginx-https.conf.template`（80 → 443 + 443 ssl）**
+- [x] **Step 3: 创建 `nginx/nginx-https.conf.template`（80 → 443 + 443 ssl）**
 
 ```nginx
 server {
@@ -439,13 +439,13 @@ server {
 }
 ```
 
-- [ ] **Step 4: 创建 `nginx/certs/.gitkeep`**
+- [x] **Step 4: 创建 `nginx/certs/.gitkeep`**
 
 ```bash
 mkdir -p nginx/certs && touch nginx/certs/.gitkeep
 ```
 
-- [ ] **Step 5: 语法验证（shellcheck + envsubst 渲染冒烟）**
+- [x] **Step 5: 语法验证（shellcheck + envsubst 渲染冒烟）**
 
 Run: `sh -n nginx/entrypoint.sh && echo "SYNTAX-OK"`
 Expected: `SYNTAX-OK`
@@ -460,7 +460,7 @@ rm -rf "$TMP"
 ```
 Expected: `server_name example.com;`、`ssl_certificate /certs/fullchain.pem;`、`ssl_certificate_key /certs/privkey.pem;` 均被正确替换（`$host`、`$request_uri` 未被误替换）
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add nginx/entrypoint.sh nginx/nginx-http.conf.template nginx/nginx-https.conf.template nginx/certs/.gitkeep
