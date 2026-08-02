@@ -3,6 +3,10 @@
 # ===== 构建阶段 =====
 FROM node:22-alpine AS builder
 
+# 国内服务器直连 registry.npmjs.org 不稳，默认走 npmmirror 镜像；可用 --build-arg NPM_REGISTRY=... 覆盖
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+ENV npm_config_registry=$NPM_REGISTRY
+
 WORKDIR /app
 
 # 依赖分层缓存

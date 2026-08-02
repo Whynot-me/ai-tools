@@ -3,6 +3,10 @@
 # ===== 构建阶段 =====
 FROM golang:1.25-alpine AS builder
 
+# 国内服务器直连 proxy.golang.org 超时，默认走 goproxy.cn 镜像；可用 --build-arg GOPROXY=... 覆盖
+ARG GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=$GOPROXY
+
 WORKDIR /app
 
 # 先复制依赖清单，利用 Docker 分层缓存
