@@ -67,8 +67,11 @@ fi
 log "清空目标表并导入备份..."
 docker compose exec -T "${COMPOSE_SERVICE}" psql -U postgres -d "${DB_NAME}" \
   -c "TRUNCATE TABLE ${TABLES[*]// /,} RESTART IDENTITY CASCADE;"
+# --clean --if-exists：目标表结构由 backend AutoMigrate 已建好，不带 --clean 时 pg_restore
+# 对已存在对象报 "already exists" 错误并以退出码 2 结束，触发 set -e 使脚本提前退出，
+# 行数对比验证（第 7 步）永远不会执行。--clean 先按依赖序 DROP 再重建 + 导数据，退出码 0。
 gunzip -c "${BACKUP_FILE}" | docker compose exec -T "${COMPOSE_SERVICE}" \
-  pg_restore -U postgres -d "${DB_NAME}" --no-owner --no-privileges
+  pg_restore -U postgres -d "${DB_NAME}" --clean --if-exists --no-owner --no-privileges
 
 # 7. 行数对比验证
 log "===== 迁移结果（源 → 目标）====="
