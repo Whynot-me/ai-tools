@@ -13,7 +13,7 @@ base_ref: fbcf15682290819ffdf71a653d978fa4147ec569
 design_doc: docs/superpowers/specs/2026-08-02-production-docker-deploy-design.md
 plan: docs/superpowers/plans/2026-08-02-production-docker-deploy.md
 verify_result: pending
-verification_report: null
+verification_report: docs/superpowers/reports/2026-08-02-production-docker-deploy-verify.md
 branch_status: pending
 created_at: 2026-08-02
 verified_at: null
