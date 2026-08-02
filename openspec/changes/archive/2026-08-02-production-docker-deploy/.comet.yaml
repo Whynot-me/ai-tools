@@ -17,7 +17,7 @@ verification_report: docs/superpowers/reports/2026-08-02-production-docker-deplo
 branch_status: handled
 created_at: 2026-08-02
 verified_at: 2026-08-02
-archived: false
+archived: true
 handoff_context: openspec/changes/production-docker-deploy/.comet/handoff/design-context.json
 handoff_hash: d23b92a794288f33748eadd54c5adf3420a69b9c4369573634edee63ced5e372
 build_command: docker compose build

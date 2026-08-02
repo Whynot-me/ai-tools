@@ -2,6 +2,7 @@
 change: production-docker-deploy
 design-doc: docs/superpowers/specs/2026-08-02-production-docker-deploy-design.md
 base-ref: 0b55a9dff08954e85da178f8a89bae52f6484aa9
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 # Docker Compose 生产部署实施计划
@@ -26,6 +27,7 @@ base-ref: 0b55a9dff08954e85da178f8a89bae52f6484aa9
 - 范围外（Non-Goals）：CI/CD、K8s/Swarm、日志采集栈、certbot 自动签发、修改 `start.sh`、更新 README/CLAUDE.md 文档
 - 冒烟种子数据标题 `Docker 冒烟测试种子文章` 只存在于 DB 中（不在 mock 数据里），用于同时证明 nitro 代理连通且 mock 已关闭
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ## File Structure
@@ -58,6 +60,7 @@ base-ref: 0b55a9dff08954e85da178f8a89bae52f6484aa9
 7. **迁移脚本表名用真实 GORM 表**：design.md 对比表写 `source_results`，实际表名是 `collection_source_results`。脚本 TABLES 数组与 TRUNCATE/行数对比全部用 `articles projects collection_runs collection_source_results briefs`。
 8. **迁移脚本需确保 backend AutoMigrate 已建表**：`docker compose up -d --build` 启动全栈后目标库才有表结构；迁移前用 `to_regclass('public.articles')` 前置校验。
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 1: backend 镜像（Dockerfile + .dockerignore）
@@ -150,6 +153,7 @@ git add backend/Dockerfile backend/.dockerignore
 git commit -m "build: add multi-stage Dockerfile for Go backend"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 2: 前端 SSR 连通（nuxt.config.ts 两处修改）
@@ -213,6 +217,7 @@ git add frontend/nuxt.config.ts
 git commit -m "feat: add nitro routeRules api proxy and fix apiBase empty-string fallback"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 3: frontend 镜像（Dockerfile + .dockerignore）
@@ -311,6 +316,7 @@ git add frontend/Dockerfile frontend/.dockerignore
 git commit -m "build: add multi-stage Dockerfile for Nuxt frontend"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 4: nginx 配置模板与 entrypoint（含 TLS 降级）
@@ -467,6 +473,7 @@ git add nginx/entrypoint.sh nginx/nginx-http.conf.template nginx/nginx-https.con
 git commit -m "feat: add nginx entrypoint with TLS template selection and proxy configs"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 5: docker-compose.yml 四服务编排
@@ -596,6 +603,7 @@ git add docker-compose.yml
 git commit -m "feat: add docker compose orchestration for 4 services"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 6: 根目录 .env.example 配置模板
@@ -674,6 +682,7 @@ git add .env.example
 git commit -m "chore: add root .env.example config template"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 7: 数据迁移脚本 migrate-pgdata.sh
@@ -794,6 +803,7 @@ git add scripts/migrate-pgdata.sh
 git commit -m "feat: add pg_dump to pg_restore data migration script"
 ```
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 8: 全镜像构建验证（docker compose build）
@@ -827,6 +837,7 @@ Expected: backend/frontend 为新构建镜像（IMAGE 列非占位）；nginx/po
 Run: `git status --short`
 Expected: 无未提交文件（`.env` 已被 gitignore 忽略）
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 9: 本地冒烟测试（SSR 预取 + nginx 代理 + 边界）
@@ -901,6 +912,7 @@ Expected: 四服务 healthy；ready JSON 正常输出
 Run: `git status --short`
 Expected: 无未提交文件；若本任务曾调试改动 compose/模板，需 commit 并注明
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ### Task 10: 重启持久化验证（down/up 数据保留）
@@ -943,6 +955,7 @@ Expected: 服务停止；`pgdata` 卷保留（`docker volume ls | grep pgdata`�
 Run: `git status --short`
 Expected: 无未提交文件
 
+archived-with: 2026-08-02-production-docker-deploy
 ---
 
 ## tasks.md 对照映射

@@ -2,6 +2,8 @@
 comet_change: production-docker-deploy
 role: technical-design
 canonical_spec: openspec
+archived-with: 2026-08-02-production-docker-deploy
+status: final
 ---
 
 # Docker Compose 生产部署设计
