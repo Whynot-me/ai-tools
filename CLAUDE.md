@@ -141,7 +141,7 @@ frontend/
 
 ### 配置（.env）
 
-关键环境变量（详见 `backend/.env.example`）：
+关键环境变量（详见根目录 `.env.example`）：
 
 | 变量 | 说明 |
 |------|------|

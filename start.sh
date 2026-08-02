@@ -17,10 +17,10 @@ NC='\033[0m'
 PID_DIR="$SCRIPT_DIR/.runtime"
 mkdir -p "$PID_DIR"
 
-# 加载 .env
-if [ -f "backend/.env" ]; then
+# 加载根目录 .env
+if [ -f ".env" ]; then
     set -a
-    source <(sed 's/=\(.*\)/="\1"/' backend/.env | grep -v '^#')
+    source <(sed 's/=\(.*\)/="\1"/' .env | grep -v '^#')
     set +a
 fi
 

@@ -132,12 +132,13 @@ psql -U postgres -c "CREATE DATABASE ainews;"
 
 ##### 2. 后端
 
+配置统一放在仓库根目录 `.env`（模板 `.env.example`），后端从环境变量读取。推荐 `./start.sh` 一键启动；手动启动时先加载配置：
+
 ```bash
 cd backend
 
-# 复制环境变量
-cp .env.example .env
-# 编辑 .env，按需修改 DSN、API Key、LLM 配置等
+# 加载根目录 .env（start.sh 使用相同方式）
+set -a && source <(sed 's/=\(.*\)/="\1"/' ../.env | grep -v '^#') && set +a
 
 # 启动（自动建表）
 go run ./cmd/server/
@@ -164,10 +165,10 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 
 ## 环境变量
 
-两种启动方式使用不同的配置文件：
+配置统一放在仓库根目录 `.env`（模板 `.env.example`）：
 
-- **Docker Compose 方式**：仓库根目录 `.env`（模板 `.env.example`），由 docker-compose.yml 注入各容器
-- **本地启动方式**：后端 `backend/.env`（模板 `backend/.env.example`）、前端 `frontend/.env`（模板 `frontend/.env.example`）
+- **Docker Compose 方式**：由 docker-compose.yml 自动插值注入各容器
+- **本地启动方式**：由 `./start.sh` 自动加载（手动 `go run` 时需自行加载）
 
 ### Docker Compose 配置（根目录 .env）
 
@@ -176,8 +177,8 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 | `DOMAIN` | 空（`_` catch-all） | 公网访问域名；留空仅支持本地/IP 访问，设置后 nginx 启用 HTTPS |
 | `SSL_CERT_PATH` | `/etc/nginx/ssl/fullchain.pem` | 证书容器内挂载路径（宿主机放 `nginx/certs/fullchain.pem`） |
 | `SSL_KEY_PATH` | `/etc/nginx/ssl/privkey.pem` | 私钥容器内挂载路径（宿主机放 `nginx/certs/privkey.pem`） |
-| `POSTGRES_PASSWORD` | `postgres` | PostgreSQL 密码，**修改时必须与下方 DSN 中的密码同步** |
-| `DSN` | `host=postgres user=postgres password=postgres dbname=ainews port=5432 sslmode=disable` | 后端数据库连接；compose 网络内 host 固定为服务名 `postgres` |
+| `POSTGRES_PASSWORD` | `postgres` | PostgreSQL 密码，**修改时必须与根 `.env` 中 DSN 的 password 同步**（compose 后端 DSN 通过插值跟随） |
+| `DSN` | `host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable` | 本地开发数据库连接；compose 内部后端 DSN 由 docker-compose.yml 固定为 `host=postgres`（网络内服务名），不读此变量 |
 | `ADMIN_TOKEN` | 无 | 管理接口 Bearer Token（留空则管理接口返回 401） |
 | `NEWSAPI_KEY` | 无 | NewsAPI 密钥（不配置则禁用 NewsAPI 源） |
 | `LLM_API_KEY` | 无 | LLM API Key，为空时简报功能禁用 |
@@ -193,7 +194,7 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 
 前端无需单独配置：镜像构建时由 compose 注入 `NUXT_PUBLIC_USE_MOCK=false` 与 `NUXT_PUBLIC_API_BASE=""`（相对路径，走 nginx 同源）。
 
-### 本地启动：后端（backend/.env）
+### 本地启动：后端（根目录 .env）
 
 | 变量 | 默认值 | 说明 |
 |------|--------|------|

@@ -19,7 +19,8 @@ services:
   backend:
     build: ./backend
     environment:
-      DSN: "${DSN:-host=postgres user=postgres password=postgres dbname=ainews port=5432 sslmode=disable}"
+      # host 固定为 compose 网络内服务名 postgres（不读根 .env 的本地 DSN）；密码随 POSTGRES_PASSWORD 插值
+      DSN: "host=postgres user=postgres password=${POSTGRES_PASSWORD:-postgres} dbname=ainews port=5432 sslmode=disable"
       LISTEN_ADDR: "${LISTEN_ADDR:-:8088}"
       COLLECT_CRON_SPEC: "${COLLECT_CRON_SPEC:-}"
       BRIEF_CRON_SPEC: "${BRIEF_CRON_SPEC:-}"
