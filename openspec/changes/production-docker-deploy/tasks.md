@@ -1,7 +1,7 @@
 ## 1. 后端镜像
 
-- [ ] 1.1 编写 `backend/Dockerfile`（golang:1.25-alpine 多阶段构建，CGO_ENABLED=0 静态编译，alpine 运行时，暴露 8088）
-- [ ] 1.2 编写 `backend/.dockerignore`（排除 .env、测试、日志等）
+- [x] 1.1 编写 `backend/Dockerfile`（golang:1.25-alpine 多阶段构建，CGO_ENABLED=0 静态编译，alpine 运行时，暴露 8088）
+- [x] 1.2 编写 `backend/.dockerignore`（排除 .env、测试、日志等）
 
 ## 2. 前端镜像与 SSR 连通
 

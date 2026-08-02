@@ -77,7 +77,7 @@ base-ref: 0b55a9dff08954e85da178f8a89bae52f6484aa9
 - runtime `alpine:3.20` 装 `tzdata ca-certificates`，设 `TZ=Asia/Shanghai`，`ENTRYPOINT ["/app/server"]`
 - `.dockerignore` 排除 `.env`（含 `.env.example` 之外所有 env）、`**/*_test.go`、`*.log`、`bin/`、`dist/` 等
 
-- [ ] **Step 1: 创建 `backend/Dockerfile`**
+- [x] **Step 1: 创建 `backend/Dockerfile`**
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -111,7 +111,7 @@ EXPOSE 8088
 ENTRYPOINT ["/app/server"]
 ```
 
-- [ ] **Step 2: 创建 `backend/.dockerignore`**
+- [x] **Step 2: 创建 `backend/.dockerignore`**
 
 ```
 .git
@@ -131,19 +131,19 @@ tmp/
 **/*_test.go
 ```
 
-- [ ] **Step 3: 本地编译冒烟（不经 Docker 先验证源码可编译）**
+- [x] **Step 3: 本地编译冒烟（不经 Docker 先验证源码可编译）**
 
 Run: `cd backend && go build ./...`
 Expected: 无输出，exit 0
 
-- [ ] **Step 4: 构建镜像验证**
+- [x] **Step 4: 构建镜像验证**
 
 Run: `docker build -t ainews-backend:test ./backend`
 Expected: 构建成功，最后一步 `ENTRYPOINT ["/app/server"]` 执行。确认 `.env` 未进入镜像：
 `docker run --rm --entrypoint sh ainews-backend:test -c "ls -a /app | grep -c '^\.env$'; /app/server --help 2>&1 | head -1"`
 Expected: 第一个输出 `0`（.env 未复制进构建上下文）；第二个输出为 config 相关错误或帮助信息（说明二进制可执行；`--help` 未定义 flag 属预期，只需确认不是 "exec format error"）
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add backend/Dockerfile backend/.dockerignore
