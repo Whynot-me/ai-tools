@@ -107,6 +107,18 @@ func loadConfig() *shared.Config {
 			cfg.DataRetentionDays = d
 		}
 	}
+	if v := os.Getenv("RATE_LIMIT_RATE"); v != "" {
+		if r, err := strconv.ParseFloat(v, 64); err == nil && r > 0 {
+			cfg.RateLimitRate = r
+		}
+		// 解析失败或 r <= 0 时保持 0（限流关闭）
+	}
+	if v := os.Getenv("RATE_LIMIT_BURST"); v != "" {
+		if b, err := strconv.Atoi(v); err == nil && b > 0 {
+			cfg.RateLimitBurst = b
+		}
+		// 解析失败或 b <= 0 时保持 0（中间件构造时回退默认桶容量）
+	}
 
 	return cfg
 }

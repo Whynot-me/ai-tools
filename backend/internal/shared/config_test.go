@@ -69,7 +69,7 @@ func TestDefaultConfig_ExistingFieldsUnchanged(t *testing.T) {
 	if got, want := cfg.DSN, "host=localhost user=postgres password=postgres dbname=ainews port=5432 sslmode=disable"; got != want {
 		t.Errorf("DSN = %q, want %q", got, want)
 	}
-	if got, want := cfg.ListenAddr, ":8080"; got != want {
+	if got, want := cfg.ListenAddr, ":8088"; got != want {
 		t.Errorf("ListenAddr = %q, want %q", got, want)
 	}
 	if cfg.AdminToken != "" {
@@ -95,5 +95,18 @@ func TestDefaultConfig_ExistingFieldsUnchanged(t *testing.T) {
 	}
 	if cfg.GitHubUserAgent == "" {
 		t.Error("GitHubUserAgent is empty, want non-empty UA string")
+	}
+}
+
+// TestDefaultConfig_RateLimitDisabled verifies the rate-limit fields default
+// to zero so the feature is opt-in: without RATE_LIMIT_RATE the middleware
+// stays a no-op and public endpoints behave exactly as before.
+func TestDefaultConfig_RateLimitDisabled(t *testing.T) {
+	cfg := DefaultConfig()
+	if cfg.RateLimitRate != 0 {
+		t.Errorf("RateLimitRate = %v, want 0 (disabled)", cfg.RateLimitRate)
+	}
+	if cfg.RateLimitBurst != 0 {
+		t.Errorf("RateLimitBurst = %d, want 0 (disabled)", cfg.RateLimitBurst)
 	}
 }

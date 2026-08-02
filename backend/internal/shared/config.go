@@ -11,6 +11,8 @@ type Config struct {
 	AdminToken        string
 	NewsAPIKey        string
 	DataRetentionDays int
+	RateLimitRate     float64       // 令牌补充速率（请求/秒）；≤0 或未设置 → 限流关闭
+	RateLimitBurst    int           // 桶容量（大小）；未设置时取 rate 四舍五入，最小 1
 	Timezone          string        // IANA 时区，默认 "Asia/Shanghai"
 	LLMProvider       string        // LLM 提供方，如 "openai"
 	LLMAPIKey         string        // 简报功能开关：空时简报禁用
@@ -34,6 +36,8 @@ func DefaultConfig() *Config {
 		AdminToken:        "",
 		NewsAPIKey:        "",
 		DataRetentionDays: 30,
+		RateLimitRate:     0, // 默认关闭，需显式配置 RATE_LIMIT_RATE 启用
+		RateLimitBurst:    0, // 默认 0，中间件构造时回退为 rate 四舍五入（最小 1）
 		Timezone:          "Asia/Shanghai",
 		LLMProvider:       "openai",
 		LLMBaseURL:        "https://api.openai.com",

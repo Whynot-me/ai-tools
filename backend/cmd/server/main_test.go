@@ -21,6 +21,8 @@ func TestLoadConfig_DefaultValues(t *testing.T) {
 	t.Setenv("LLM_BASE_URL", "")
 	t.Setenv("LLM_MODEL", "")
 	t.Setenv("LLM_TIMEOUT", "")
+	t.Setenv("RATE_LIMIT_RATE", "")
+	t.Setenv("RATE_LIMIT_BURST", "")
 
 	cfg := loadConfig()
 
@@ -48,6 +50,12 @@ func TestLoadConfig_DefaultValues(t *testing.T) {
 	}
 	if cfg.LLMAPIKey != "" {
 		t.Errorf("LLMAPIKey = %q, want empty", cfg.LLMAPIKey)
+	}
+	if cfg.RateLimitRate != want.RateLimitRate {
+		t.Errorf("RateLimitRate = %v, want default %v", cfg.RateLimitRate, want.RateLimitRate)
+	}
+	if cfg.RateLimitBurst != want.RateLimitBurst {
+		t.Errorf("RateLimitBurst = %d, want default %d", cfg.RateLimitBurst, want.RateLimitBurst)
 	}
 }
 
@@ -149,5 +157,72 @@ func TestLoadConfig_LLMTimeoutInvalid(t *testing.T) {
 	cfg := loadConfig()
 	if cfg.LLMTimeout != 60*time.Second {
 		t.Errorf("LLMTimeout = %v, want default 60s when env is garbage", cfg.LLMTimeout)
+	}
+}
+
+// TestLoadConfig_RateLimitRate verifies RATE_LIMIT_RATE enables rate limiting.
+func TestLoadConfig_RateLimitRate(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "10")
+
+	cfg := loadConfig()
+	if got, want := cfg.RateLimitRate, 10.0; got != want {
+		t.Errorf("RateLimitRate = %v, want %v", got, want)
+	}
+}
+
+// TestLoadConfig_RateLimitRateZero verifies RATE_LIMIT_RATE=0 disables
+// rate limiting (field stays 0).
+func TestLoadConfig_RateLimitRateZero(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "0")
+
+	cfg := loadConfig()
+	if cfg.RateLimitRate != 0 {
+		t.Errorf("RateLimitRate = %v, want 0 when RATE=0", cfg.RateLimitRate)
+	}
+}
+
+// TestLoadConfig_RateLimitRateInvalid verifies a non-numeric RATE_LIMIT_RATE
+// is treated as disabled (0), never panics.
+func TestLoadConfig_RateLimitRateInvalid(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "abc")
+
+	cfg := loadConfig()
+	if cfg.RateLimitRate != 0 {
+		t.Errorf("RateLimitRate = %v, want 0 when RATE is non-numeric", cfg.RateLimitRate)
+	}
+}
+
+// TestLoadConfig_RateLimitBurst verifies RATE_LIMIT_BURST overrides the bucket size.
+func TestLoadConfig_RateLimitBurst(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "10")
+	t.Setenv("RATE_LIMIT_BURST", "5")
+
+	cfg := loadConfig()
+	if got, want := cfg.RateLimitBurst, 5; got != want {
+		t.Errorf("RateLimitBurst = %d, want %d", got, want)
+	}
+}
+
+// TestLoadConfig_RateLimitBurstInvalid verifies a non-numeric RATE_LIMIT_BURST
+// falls back to 0 (the middleware computes the default bucket size from rate).
+func TestLoadConfig_RateLimitBurstInvalid(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "10")
+	t.Setenv("RATE_LIMIT_BURST", "abc")
+
+	cfg := loadConfig()
+	if cfg.RateLimitBurst != 0 {
+		t.Errorf("RateLimitBurst = %d, want 0 (fallback) when BURST is non-numeric", cfg.RateLimitBurst)
+	}
+}
+
+// TestLoadConfig_RateLimitBurstNonPositive verifies a non-positive
+// RATE_LIMIT_BURST falls back to 0 (the middleware computes the default).
+func TestLoadConfig_RateLimitBurstNonPositive(t *testing.T) {
+	t.Setenv("RATE_LIMIT_RATE", "10")
+	t.Setenv("RATE_LIMIT_BURST", "-1")
+
+	cfg := loadConfig()
+	if cfg.RateLimitBurst != 0 {
+		t.Errorf("RateLimitBurst = %d, want 0 (fallback) when BURST <= 0", cfg.RateLimitBurst)
 	}
 }
