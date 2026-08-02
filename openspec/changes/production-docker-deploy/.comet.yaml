@@ -1,5 +1,5 @@
 workflow: full
-phase: build
+phase: verify
 context_compression: off
 build_mode: subagent-driven-development
 build_pause: null
@@ -7,7 +7,7 @@ subagent_dispatch: confirmed
 tdd_mode: direct
 review_mode: standard
 isolation: branch
-verify_mode: null
+verify_mode: full
 auto_transition: true
 base_ref: fbcf15682290819ffdf71a653d978fa4147ec569
 design_doc: docs/superpowers/specs/2026-08-02-production-docker-deploy-design.md
@@ -20,3 +20,4 @@ verified_at: null
 archived: false
 handoff_context: openspec/changes/production-docker-deploy/.comet/handoff/design-context.json
 handoff_hash: d23b92a794288f33748eadd54c5adf3420a69b9c4369573634edee63ced5e372
+build_command: docker compose build
