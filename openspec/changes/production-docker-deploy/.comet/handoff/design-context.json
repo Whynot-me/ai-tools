@@ -1,0 +1,14 @@
+{
+  "change": "production-docker-deploy",
+  "phase": "design",
+  "mode": "compact",
+  "canonical_spec": "openspec",
+  "generated_by": "comet-handoff.sh",
+  "context_hash": "d23b92a794288f33748eadd54c5adf3420a69b9c4369573634edee63ced5e372",
+  "files": [
+    { "path": "openspec/changes/production-docker-deploy/proposal.md", "sha256": "c7a024e564c39d297a19e1b50fd7d002f283ee28aa966c1ce466bca4f9ce846c" },
+    { "path": "openspec/changes/production-docker-deploy/design.md", "sha256": "6e4f0574600d4e26dfdaf617478e1b62a2cc5245679b10470d4f2db951a928cb" },
+    { "path": "openspec/changes/production-docker-deploy/tasks.md", "sha256": "9c17cfcb1d5592eb9db0b53ef4c9d8235890c4fe154c6bad7c0f88c9fbbe5dfd" },
+    { "path": "openspec/changes/production-docker-deploy/specs/docker-deployment/spec.md", "sha256": "e4ac7b8049f33e6c626068f662b1e3ef240dec0ae9594c228fd80e0697c3e47b" }
+  ]
+}
