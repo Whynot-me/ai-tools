@@ -78,8 +78,12 @@
 
 ## Task 9: 冒烟测试
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 6.2
+- 提交: 无（纯验证任务，无新文件）
+- implementer agentId: a78611b6afa9b9f8d
+- 定向验证: 协调者独立复验——`curl http://localhost/` 含种子标题 x2、`/healthz`=OK、`/api/v1/news` api-ok；`docker compose ps` 四服务 up（postgres/backend/frontend healthy，nginx 无 healthcheck 配置显示 Up 属预期）；SMOKE-ALL-PASS 5/5；边界验证：客户端 bundle 无回退串（空输出=PASS，pipe 语义陷阱已处理）、nginx 日志匹配「TLS 证书缺失，降级为仅 80 服务」；ready 显示 brief.enabled=false（LLM_API_KEY 留空）
+- task-checkoff: PASS（plan 7 个 Step + openspec 6.2），全栈保持运行 + .env 保留供 Task 10
 
 ## Task 10: 重启持久化验证
 

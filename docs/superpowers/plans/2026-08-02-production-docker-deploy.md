@@ -841,12 +841,12 @@ Expected: 无未提交文件（`.env` 已被 gitignore 忽略）
 - 边界验证：LLM_API_KEY 留空 → `/ready` 的 `brief.enabled==false`；无证书 → nginx 日志含"降级为仅 80"；客户端 bundle 无 `http://localhost:8080` 回退串（相对路径生效）
 - 冒烟后保留 `.env`（无真实密钥），`docker compose down` 留给 Task 10 持久化验证
 
-- [ ] **Step 1: 启动全栈**
+- [x] **Step 1: 启动全栈**
 
 Run: `docker compose up -d 2>&1 | tail -5`
 Expected: 四服务创建；随后 `docker compose ps` 中 postgres/backend/frontend/nginx 均为 healthy（`docker compose ps --format 'table {{.Name}}\t{{.Status}}'`）
 
-- [ ] **Step 2: 插入冒烟种子数据**
+- [x] **Step 2: 插入冒烟种子数据**
 
 Run:
 ```bash
@@ -859,7 +859,7 @@ SQL
 ```
 Expected: `INSERT 0 1` 两行
 
-- [ ] **Step 3: 冒烟断言（必须全部通过）**
+- [x] **Step 3: 冒烟断言（必须全部通过）**
 
 Run:
 ```bash
@@ -878,7 +878,7 @@ echo "SMOKE-ALL-PASS"
 ```
 Expected: 输出 `SMOKE-ALL-PASS`（任一断言失败即 set -e 中断）
 
-- [ ] **Step 4: 边界验证——客户端 bundle 无回退串（相对路径生效）**
+- [x] **Step 4: 边界验证——客户端 bundle 无回退串（相对路径生效）**
 
 Run:
 ```bash
@@ -886,17 +886,17 @@ docker compose exec -T frontend sh -c "grep -rl 'http://localhost:8080' .output/
 ```
 Expected: `NO-FALLBACK-STRING`
 
-- [ ] **Step 5: 边界验证——证书缺失 nginx 降级仅 80**
+- [x] **Step 5: 边界验证——证书缺失 nginx 降级仅 80**
 
 Run: `docker compose logs nginx 2>&1 | grep "TLS 证书缺失"`
 Expected: 匹配到 `TLS 证书缺失，降级为仅 80 服务`（当前 nginx/certs 无证书）
 
-- [ ] **Step 6: 记录冒烟结果**
+- [x] **Step 6: 记录冒烟结果**
 
 Run: `docker compose ps && curl -s http://localhost/ready | python3 -m json.tool`
 Expected: 四服务 healthy；ready JSON 正常输出
 
-- [ ] **Step 7: Commit（冒烟验证通过后记录，无新文件则跳过）**
+- [x] **Step 7: Commit（冒烟验证通过后记录，无新文件则跳过）**
 
 Run: `git status --short`
 Expected: 无未提交文件；若本任务曾调试改动 compose/模板，需 commit 并注明
