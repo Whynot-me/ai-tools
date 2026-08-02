@@ -270,7 +270,7 @@ git commit -m "feat: add rate limit config fields, env parsing, and error code 1
 - Consumes: `shared.Config.RateLimitRate`、`shared.Config.RateLimitBurst`、`shared.CodeTooManyRequests`、`shared.NewError`（来自 Task 1）。
 - Produces: `middleware.RateLimit(cfg *shared.Config) gin.HandlerFunc`——`RateLimitRate <= 0` 时返回 no-op 闭包；否则返回消费全局令牌桶的闭包。Task 3 直接消费该函数。
 
-- [ ] **Step 1: 编写失败测试**
+- [x] **Step 1: 编写失败测试**
 
 创建 `backend/internal/interfaces/http/middleware/rate_limit_test.go`：
 
@@ -403,7 +403,7 @@ func TestRateLimit_BurstDefault_FromRate(t *testing.T) {
 }
 ```
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -412,7 +412,7 @@ go test ./internal/interfaces/http/middleware/ -run RateLimit
 
 Expected: FAIL（编译错误：`undefined: RateLimit`）。
 
-- [ ] **Step 3: 实现中间件**
+- [x] **Step 3: 实现中间件**
 
 创建 `backend/internal/interfaces/http/middleware/rate_limit.go`：
 
@@ -467,7 +467,7 @@ func RateLimit(cfg *shared.Config) gin.HandlerFunc {
 }
 ```
 
-- [ ] **Step 4: 运行测试确认通过**
+- [x] **Step 4: 运行测试确认通过**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -476,7 +476,7 @@ go test ./internal/interfaces/http/middleware/ -run RateLimit -v
 
 Expected: PASS（6 个用例全绿）。
 
-- [ ] **Step 5: 静态检查与编译**
+- [x] **Step 5: 静态检查与编译**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -485,7 +485,7 @@ go vet ./... && go build ./...
 
 Expected: 均通过。
 
-- [ ] **Step 6: 提交**
+- [x] **Step 6: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools

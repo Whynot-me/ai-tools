@@ -7,8 +7,8 @@
 
 ## 2. 限流中间件
 
-- [ ] 2.1 实现 `middleware/rate_limit.go`：`RateLimit(cfg)` 根据配置构造全局 `rate.Limiter`，`RATE_LIMIT_RATE <= 0` 时返回 no-op 中间件
-- [ ] 2.2 实现超限响应：HTTP 429 + `shared.NewError` JSON + `Retry-After` 头（补充 1 令牌所需秒数向上取整，至少 1）
+- [x] 2.1 实现 `middleware/rate_limit.go`：`RateLimit(cfg)` 根据配置构造全局 `rate.Limiter`，`RATE_LIMIT_RATE <= 0` 时返回 no-op 中间件
+- [x] 2.2 实现超限响应：HTTP 429 + `shared.NewError` JSON + `Retry-After` 头（补充 1 令牌所需秒数向上取整，至少 1）
 
 ## 3. 路由挂载
 

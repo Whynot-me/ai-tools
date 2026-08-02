@@ -16,3 +16,13 @@
 - 提交: c29e4d15f71e6f17b9bb745a1840af9f5cc4ef0f
 - 验证: plan Step 1-7 勾选；tasks.md 1.1-1.4 task-checkoff PASS；go test 全绿
 - 注意: implementer 修复一处既有断言漂移（config_test.go ListenAddr :8080→:8088）；go.mod go 版本行规范化为 go 1.25.0
+
+## Task 2: 限流中间件 — done
+
+- 阶段: done（review_mode=standard，无 per-task reviewer；协调者定向验证通过）
+- Task 唯一文本: `实现 middleware/rate_limit.go：RateLimit(cfg) 根据配置构造全局 rate.Limiter，RATE_LIMIT_RATE <= 0 时返回 no-op 中间件` 及 `实现超限响应：HTTP 429 + shared.NewError JSON + Retry-After 头`
+- brief: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-2-brief.md
+- report: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-2-report.md
+- 提交: e790ad0bfbf703291a4f509c68fe37c5d756401f
+- 验证: plan Task 2 Steps 1-6 勾选；tasks.md 2.1/2.2 task-checkoff PASS；go test 6/6 PASS + vet/build exit 0
+- RED 证据: undefined: RateLimit 编译失败；GREEN 证据: 6/6 用例全绿
