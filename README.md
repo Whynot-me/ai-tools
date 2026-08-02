@@ -132,6 +132,8 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 | `LLM_MODEL` | `gpt-4o-mini` | LLM 模型名 |
 | `LLM_PROVIDER` | `openai` | LLM 提供方标识（仅用于记录，如 `deepseek`） |
 | `LLM_TIMEOUT` | `60s` | LLM 请求超时时间 |
+| `RATE_LIMIT_RATE` | 无（关闭） | 公开 API 限流的令牌补充速率（请求/秒）。为空 / ≤0 / 非数字时限流关闭；设置后才启用全局限流 |
+| `RATE_LIMIT_BURST` | 无（取 RATE 四舍五入，最小 1） | 令牌桶容量（瞬时突发请求数）。为空 / ≤0 / 非数字时回退默认 |
 
 ### 前端（frontend/.env）
 
@@ -176,6 +178,15 @@ NUXT_PUBLIC_USE_MOCK=false pnpm dev
 - **状态机**：generating → succeeded / failed；重试 3 次；超过 10 分钟的孤儿任务可覆盖
 - **管理接口**：`POST /api/v1/briefs/regenerate?date=`（需 Admin Token，异步 202）
 - **LLM 未配置**（`LLM_API_KEY` 为空）：简报功能自动关闭，`/ready` 接口 `brief.enabled=false`
+
+## 公开 API 限流
+
+公开只读接口（news、projects、languages、stats、collect/status、briefs 的 GET）默认不限流。设置 `RATE_LIMIT_RATE` 后启用基于令牌桶的全局限流：
+
+- 所有公开请求共享同一个令牌桶，`RATE_LIMIT_RATE` 控制补充速率，`RATE_LIMIT_BURST` 控制瞬时突发容量
+- 桶内令牌耗尽时返回 HTTP 429，响应体为 `{"code":1003,"message":"请求过于频繁，请稍后重试"}`，并附带 `Retry-After` 头（建议的等待秒数）
+- 管理接口（`POST /api/v1/collect`、`POST /api/v1/briefs/regenerate`）与健康检查（`/healthz`、`/ready`）不受限流
+- 全局单桶无法区分客户端：单个客户端打满会影响所有用户，可按需调大 rate/burst 缓解
 
 ## Mock 模式
 
