@@ -892,7 +892,7 @@ Expected: 工作区干净（Task 1-3 均已提交）。若有未提交改动，�
 - Consumes: Task 1 的环境变量名与语义（`RATE_LIMIT_RATE` / `RATE_LIMIT_BURST`）。
 - Produces: 部署方可发现的限流配置说明。
 
-- [ ] **Step 1: 更新 `.env.example`**
+- [x] **Step 1: 更新 `.env.example`**
 
 `backend/.env.example`——`DATA_RETENTION_DAYS` 块之后追加：
 
@@ -902,7 +902,7 @@ Expected: 工作区干净（Task 1-3 均已提交）。若有未提交改动，�
 # RATE_LIMIT_BURST=20      # 桶容量（瞬时突发请求数）；未设置时取 RATE 四舍五入，最小 1
 ```
 
-- [ ] **Step 2: 更新 README 环境变量表**
+- [x] **Step 2: 更新 README 环境变量表**
 
 `README.md`——「后端（backend/.env）」环境变量表中，`LLM_TIMEOUT` 行之后追加两行：
 
@@ -911,7 +911,7 @@ Expected: 工作区干净（Task 1-3 均已提交）。若有未提交改动，�
 | `RATE_LIMIT_BURST` | 无（取 RATE 四舍五入，最小 1） | 令牌桶容量（瞬时突发请求数）。为空 / ≤0 / 非数字时回退默认 |
 ```
 
-- [ ] **Step 3: 更新 README 限流说明**
+- [x] **Step 3: 更新 README 限流说明**
 
 `README.md`——「## 每日简报」之后、`## Mock 模式`之前插入小节：
 
@@ -926,7 +926,7 @@ Expected: 工作区干净（Task 1-3 均已提交）。若有未提交改动，�
 - 全局单桶无法区分客户端：单个客户端打满会影响所有用户，可按需调大 rate/burst 缓解
 ```
 
-- [ ] **Step 4: 提交**
+- [x] **Step 4: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools

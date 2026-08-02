@@ -24,5 +24,5 @@
 
 ## 5. 文档
 
-- [ ] 5.1 `backend/.env.example` 补充 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST` 说明
-- [ ] 5.2 README 补充限流功能说明
+- [x] 5.1 `backend/.env.example` 补充 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST` 说明
+- [x] 5.2 README 补充限流功能说明

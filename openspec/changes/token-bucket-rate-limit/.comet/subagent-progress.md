@@ -47,3 +47,13 @@
 - 提交: 无（纯验证任务，工作区干净）
 - 验证: plan Task 4 Steps 1-2 勾选；tasks.md 4.1-4.4 task-checkoff PASS
 - 状态: DONE_WITH_CONCERNS（go test exit=1 仅因 3 个预存在 brief 失败 TestBuildPrompt_FourCategories / TestBuildPrompt_SummaryTruncated150Chars / TestBuildPrompt_MentionsHighlights；其余 18 个包全 ok，无回归；预存在性独立复核：8fdf53f 是 base-ref 0dbb6e90 祖先、branch 对 brief 包 0 提交、branch diff 不含 brief 文件）
+
+## Task 5: 文档 — done
+
+- 阶段: done（review_mode=standard，无 per-task reviewer；协调者定向验证通过）
+- Task 唯一文本: `backend/.env.example` 补充 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST` 说明 / README 补充限流功能说明
+- brief: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-5-brief.md
+- report: .superpowers/sdd/2026-08-02-token-bucket-rate-limit/task-5-report.md
+- 提交: 6f7b90c（`docs: document rate limit env vars and behavior`，2 files +14）
+- 验证: plan Task 5 Steps 1-4 勾选；tasks.md 5.1/5.2 task-checkoff PASS；diff 与 brief 逐字核对一致
+- 状态: DONE（纯文档任务，锚点校验通过：.env.example 在 DATA_RETENTION_DAYS 之后、README 表格在 LLM_TIMEOUT 之后、## 公开 API 限流 位于 ## 每日简报 与 ## Mock 模式 之间；工作区干净）
