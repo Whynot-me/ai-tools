@@ -807,7 +807,7 @@ git commit -m "feat: add pg_dump to pg_restore data migration script"
 - 前置：本机已装 Docker v29.6.1 + Compose v5.3.0（已验证可用）；Task 5 的 compose 依赖 `build.args` 与 nginx 挂载路径全部就绪
 - 若构建拉取 golang:1.25-alpine 等基础镜像耗时较长，属正常
 
-- [ ] **Step 1: 准备 .env 并构建全部镜像**
+- [x] **Step 1: 准备 .env 并构建全部镜像**
 
 Run:
 ```bash
@@ -816,12 +816,12 @@ docker compose build 2>&1 | tail -20
 ```
 Expected: 无 ERROR；`backend`、`frontend` 两个镜像构建成功（postgres/nginx 为 pull 镜像）
 
-- [ ] **Step 2: 确认镜像产物**
+- [x] **Step 2: 确认镜像产物**
 
 Run: `docker compose images`
 Expected: backend/frontend 为新构建镜像（IMAGE 列非占位）；nginx/postgres 为官方镜像
 
-- [ ] **Step 3: Commit（若本 task 无新文件则跳过）**
+- [x] **Step 3: Commit（若本 task 无新文件则跳过）**
 
 若 Task 1-7 已各自 commit 且无未提交改动，本任务无需 commit（验证任务不产生文件）。
 Run: `git status --short`

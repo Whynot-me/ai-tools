@@ -69,8 +69,12 @@
 
 ## Task 8: 构建验证
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 6.1
+- 提交: 无（纯验证任务，无新文件）
+- implementer agentId: ada9be7c47d65013f
+- 定向验证: `.env` 存在（ENV-OK）；`docker compose build` 无 ERROR，`ai-tools-backend:latest`（22.7MB）/`ai-tools-frontend:latest`（180MB）构建成功（镜像 ID 与构建日志 writing image sha256 一致）；`docker compose config --images` 列出 4 镜像；`git status --short` 干净（.env 被 gitignore 忽略）；`docker compose images` 仅 build 时返回空行（无容器），implementer 用 config --images + docker images 佐证
+- task-checkoff: PASS（plan 3 个 Step + openspec 6.1），.env 保留供 Task 9 使用，无 checkoff 提交
 
 ## Task 9: 冒烟测试
 
