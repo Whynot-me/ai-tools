@@ -914,17 +914,17 @@ Expected: 无未提交文件；若本任务曾调试改动 compose/模板，需 
 - 命名卷 `pgdata` 是数据保留的唯一依赖：`docker compose down` 默认**不删除卷**（仅 `-v` 才删），down/up 后数据必须仍在
 - 用 Task 9 的种子文章行数作为判定标准
 
-- [ ] **Step 1: 记录当前数据基线**
+- [x] **Step 1: 记录当前数据基线**
 
 Run: `docker compose exec -T postgres psql -U postgres -d ainews -tAc "SELECT count(*) FROM articles"`
 Expected: `1`（种子文章）
 
-- [ ] **Step 2: 拆除并重启（保留卷）**
+- [x] **Step 2: 拆除并重启（保留卷）**
 
 Run: `docker compose down && docker compose up -d 2>&1 | tail -3`
 Expected: down 无报错；up 后四服务重新 healthy（等待：`docker compose ps --format 'table {{.Name}}\t{{.Status}}'`）
 
-- [ ] **Step 3: 数据仍在验证**
+- [x] **Step 3: 数据仍在验证**
 
 Run:
 ```bash
@@ -933,12 +933,12 @@ curl -sf http://localhost/api/v1/news | python3 -c "import sys,json; d=json.load
 ```
 Expected: articles 计数仍为 `1`；`persist-ok`（重启后种子数据可经 nginx → backend → postgres 完整链路读到）
 
-- [ ] **Step 4: 清理冒烟环境（可选）**
+- [x] **Step 4: 清理冒烟环境（可选）**
 
 Run: `docker compose down`
 Expected: 服务停止；`pgdata` 卷保留（`docker volume ls | grep pgdata`），部署到云服务器时无需清理
 
-- [ ] **Step 5: Commit（无新文件则跳过）**
+- [x] **Step 5: Commit（无新文件则跳过）**
 
 Run: `git status --short`
 Expected: 无未提交文件

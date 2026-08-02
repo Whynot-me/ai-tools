@@ -31,4 +31,4 @@
 
 - [x] 6.1 `docker compose build` 全镜像构建通过
 - [x] 6.2 本地冒烟：`docker compose up -d` 后 `curl http://localhost` 返回页面且 HTML 含 SSR 预取数据，`/api/v1/news`、`/healthz`、`/ready` 正常
-- [ ] 6.3 重启持久化验证：`docker compose restart` 或 down/up 后数据仍在
+- [x] 6.3 重启持久化验证：`docker compose restart` 或 down/up 后数据仍在

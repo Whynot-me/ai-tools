@@ -87,8 +87,12 @@
 
 ## Task 10: 重启持久化验证
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 6.3
+- 提交: 无（纯验证任务，无新文件）
+- implementer agentId: a0a4dcd0f7418fbad
+- 定向验证: 报告 Step1 基线 count=1 → Step2 `docker compose down && up` 无报错、四服务重新 healthy（nginx Up 属预期）→ Step3 count 仍为 1 + `persist-ok` → Step4 `docker volume ls | grep pgdata` 保留 `ai-tools_pgdata` → Step5 git status 干净；协调者独立复验——再执行 down/up 一轮后 count=1 + persist-ok（第二周期），随后 down 清理，卷仍在
+- task-checkoff: PASS（plan 5 个 Step + openspec 6.3），全部 10 任务完成
 
 ## Final Review
 
