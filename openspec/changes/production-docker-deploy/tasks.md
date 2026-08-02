@@ -25,7 +25,7 @@
 ## 5. 配置与数据迁移
 
 - [x] 5.1 编写根目录 `.env.example`（DOMAIN、DSN、LISTEN_ADDR、ADMIN_TOKEN、NEWSAPI_KEY、LLM_*、RATE_LIMIT_*、TIMEZONE、证书路径）
-- [ ] 5.2 编写 `scripts/migrate-pgdata.sh`：pg_dump 导出旧容器 → 导入 compose postgres，迁移前落盘备份，含幂等提示
+- [x] 5.2 编写 `scripts/migrate-pgdata.sh`：pg_dump 导出旧容器 → 导入 compose postgres，迁移前落盘备份，含幂等提示
 
 ## 6. 验证
 

@@ -693,7 +693,7 @@ git commit -m "chore: add root .env.example config template"
 - 表名用真实 GORM 表（设计偏差 #7）：`articles projects collection_runs collection_source_results briefs`（**不是** source_results）
 - 幂等提示：非 `--force` 目标库已有数据时**不静默覆盖**，交互 `[y/N]` 确认
 
-- [ ] **Step 1: 创建 `scripts/migrate-pgdata.sh`**
+- [x] **Step 1: 创建 `scripts/migrate-pgdata.sh`**
 
 ```bash
 #!/usr/bin/env bash
@@ -778,7 +778,7 @@ done
 log "迁移完成。备份文件: ${BACKUP_FILE}"
 ```
 
-- [ ] **Step 2: 语法与幂等逻辑校验**
+- [x] **Step 2: 语法与幂等逻辑校验**
 
 Run: `bash -n scripts/migrate-pgdata.sh && echo "SYNTAX-OK"`
 Expected: `SYNTAX-OK`
@@ -787,7 +787,7 @@ Run: `chmod +x scripts/migrate-pgdata.sh`
 Run: `./scripts/migrate-pgdata.sh 2>&1 | head -1`
 Expected: 输出用法错误（`源容器名` 必填），脚本正确退出非 0——确认参数校验生效
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add scripts/migrate-pgdata.sh

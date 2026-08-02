@@ -60,8 +60,12 @@
 
 ## Task 7: migrate-pgdata.sh
 
-- 状态: pending
+- 状态: done
 - 映射 OpenSpec tasks.md: 5.2
+- 提交: ca67928
+- implementer agentId: afc84e6a131b12fd9
+- 定向验证: 80 行脚本与 brief 代码块逐字一致（真实 GORM 表名 `articles projects collection_runs collection_source_results briefs`、to_regclass 预检、先备份后导入、--force 幂等提示）；`bash -n` SYNTAX-OK；无参数调用输出用法错误 exit=1；mode 100755
+- task-checkoff: PASS（plan Step 1/2 cmd 验证 + Step 3 因 `**Step 3: Commit**` 文本重复 [Task 5/6/7 三处] 用上下文 grep 验证第 790 行为 `- [x]`；openspec 5.2 cmd PASS）
 
 ## Task 8: 构建验证
 
