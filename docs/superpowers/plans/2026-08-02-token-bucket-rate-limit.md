@@ -67,7 +67,7 @@ base-ref: 0dbb6e90c76c8ced95e6a294a174d711bb6b2ae3
   - `shared.CodeTooManyRequests = 1003`
   - `loadConfig()` 解析 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST`（Task 2/3 依赖）
 
-- [ ] **Step 1: 添加依赖**
+- [x] **Step 1: 添加依赖**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -76,7 +76,7 @@ go get golang.org/x/time
 
 Expected: 成功更新 `go.mod`（新增 `golang.org/x/time` 至 require 块）与 `go.sum`。
 
-- [ ] **Step 2: 编写失败测试**
+- [x] **Step 2: 编写失败测试**
 
 在 `backend/internal/shared/config_test.go` 末尾追加：
 
@@ -180,7 +180,7 @@ func TestLoadConfig_RateLimitBurstNonPositive(t *testing.T) {
 }
 ```
 
-- [ ] **Step 3: 运行测试确认失败**
+- [x] **Step 3: 运行测试确认失败**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -189,7 +189,7 @@ go test ./internal/shared/ ./cmd/server/
 
 Expected: FAIL（编译错误：`cfg.RateLimitRate` undefined——字段尚不存在）。此即 TDD 的 red 状态。
 
-- [ ] **Step 4: 实现配置与解析**
+- [x] **Step 4: 实现配置与解析**
 
 `backend/internal/shared/config.go`——在 `DataRetentionDays int` 之后插入两字段：
 
@@ -232,7 +232,7 @@ Expected: FAIL（编译错误：`cfg.RateLimitRate` undefined——字段尚不�
 	}
 ```
 
-- [ ] **Step 5: 运行测试确认通过**
+- [x] **Step 5: 运行测试确认通过**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -241,7 +241,7 @@ go test ./internal/shared/ ./cmd/server/
 
 Expected: PASS（全部用例，含既有用例与新用例）。
 
-- [ ] **Step 6: 静态检查与编译**
+- [x] **Step 6: 静态检查与编译**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools/backend
@@ -250,7 +250,7 @@ go vet ./... && go build ./...
 
 Expected: 均无输出（通过）。
 
-- [ ] **Step 7: 提交**
+- [x] **Step 7: 提交**
 
 ```bash
 cd /home/wjy/GolandProjects/ai-tools

@@ -1,9 +1,9 @@
 ## 1. 依赖与配置
 
-- [ ] 1.1 添加 `golang.org/x/time` 依赖并更新 go.mod / go.sum
-- [ ] 1.2 `shared.Config` 新增 `RateLimitRate float64` 与 `RateLimitBurst int` 字段及默认值
-- [ ] 1.3 `main.go` loadConfig 读取 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST` 环境变量（含非法值回退逻辑）
-- [ ] 1.4 `shared/errors.go` 新增错误码 `CodeTooManyRequests = 1003`
+- [x] 1.1 添加 `golang.org/x/time` 依赖并更新 go.mod / go.sum
+- [x] 1.2 `shared.Config` 新增 `RateLimitRate float64` 与 `RateLimitBurst int` 字段及默认值
+- [x] 1.3 `main.go` loadConfig 读取 `RATE_LIMIT_RATE` / `RATE_LIMIT_BURST` 环境变量（含非法值回退逻辑）
+- [x] 1.4 `shared/errors.go` 新增错误码 `CodeTooManyRequests = 1003`
 
 ## 2. 限流中间件
 
